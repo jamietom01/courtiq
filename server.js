@@ -176,6 +176,17 @@ http.createServer(async(req,res)=>{
     }).sort((a,b)=>String(a.datetime||a.date).localeCompare(String(b.datetime||b.date)));
     return send(res,200,{data:games,meta:{...(result.meta||{}),totalReturned:games.length,date,end_date:endDate,sport}});
   }
+  if(url.pathname.startsWith('/api/games/')&&url.pathname.endsWith('/projected-lineups')){
+    if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
+    const id=url.pathname.split('/')[3];
+    if(!/^\\d+$/.test(id))return send(res,400,{error:'invalid_game_id'});
+    const params=new URLSearchParams({per_page:'100'});params.append('game_ids[]',id);
+    const result=await bdl('/nba/v1/projected_lineups?'+params.toString());
+    if(result.error)return send(res,result.status||502,result);
+    const rows=Array.isArray(result.data)?result.data:[];
+    const data=rows.map(row=>({id:row.id,game_id:row.game_id,status:row.status||'expected',updated_at:row.updated_at||null,team:row.team?{id:row.team.id,abbreviation:row.team.abbreviation,full_name:row.team.full_name}:null,players:Array.isArray(row.players)?row.players.map(p=>({id:p.id,first_name:p.first_name,last_name:p.last_name})):[]}));
+    return send(res,200,{data,meta:{game_id:Number(id),count:data.length,source:'BALLDONTLIE projected lineups',subscription:'GOAT tier required'}});
+  }
   if(url.pathname==='/api/games'){
     if(!process.env.BALLDONTLIE_API_KEY) return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const date=url.searchParams.get('date');
