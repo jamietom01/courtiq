@@ -41,6 +41,16 @@ http.createServer(async(req,res)=>{
     if(result.error) return send(res,result.status||502,result);
     return send(res,200,{data:(result.data||[]).map(p=>({id:p.id,first_name:p.first_name,last_name:p.last_name,position:p.position,team:p.team?{abbreviation:p.team.abbreviation,full_name:p.team.full_name}:null})),meta:result.meta||{}});
   }
+  if(url.pathname.startsWith('/api/players/')){
+    if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
+    const id=url.pathname.split('/')[3];
+    if(!/^\\d+$/.test(id))return send(res,400,{error:'invalid_player_id'});
+    const result=await bdl('/players/'+id);
+    if(result.error)return send(res,result.status||502,result);
+    const p=result.data||result;
+    if(!p||!p.id)return send(res,404,{error:'player_not_found'});
+    return send(res,200,{data:{id:p.id,first_name:p.first_name,last_name:p.last_name,position:p.position,height:p.height,weight:p.weight,jersey_number:p.jersey_number,college:p.college,country:p.country,draft_year:p.draft_year,draft_round:p.draft_round,draft_number:p.draft_number,team:p.team?{id:p.team.id,abbreviation:p.team.abbreviation,full_name:p.team.full_name,city:p.team.city,conference:p.team.conference,division:p.team.division}:null}});
+  }
   if(url.pathname.startsWith('/api/sports/')){
     const sport=url.pathname.split('/')[3];
     const configs={
