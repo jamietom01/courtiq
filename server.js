@@ -56,7 +56,6 @@ http.createServer(async(req,res)=>{
     const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
     if(!validDate(date))return send(res,400,{error:'invalid_date',message:'Use YYYY-MM-DD.'});
     const endDate=url.searchParams.get('end_date')||date;
-    const validDate=value=>/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
     if(!validDate(endDate)||endDate<date)return send(res,400,{error:'invalid_date_range',message:'Use valid YYYY-MM-DD dates with end_date on or after date.'});
     const span=(Date.parse(endDate+'T00:00:00Z')-Date.parse(date+'T00:00:00Z'))/86400000;
     if(span>6)return send(res,400,{error:'date_range_too_large',message:'Request up to 7 days at a time.'});
