@@ -124,6 +124,7 @@ async function testProvider(){const b=$("testProviderButton");b.disabled=true;b.
 $("testProviderButton").onclick=testProvider;
 let latestGames=[];
 let selectedLeague="nba";
+let activeDataView="games";
 function localISODate(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");return y+"-"+m+"-"+d;}
 function statusGroup(g){
  const state=String(g.status_state||"").toLowerCase().replace(/[ -]/g,"_");
@@ -159,17 +160,19 @@ function renderGames(){
 }
 function openGameMatchup(index){
  const g=latestGames[index];if(!g)return;
+ activeDataView="game-detail";
  const out=$("liveDataResults"),visitor=esc(g.visitor_team||"Visitor"),home=esc(g.home_team||"Home");
  const v=Array.isArray(g.visitor_quarters)?g.visitor_quarters:[],hh=Array.isArray(g.home_quarters)?g.home_quarters:[];
  const count=Math.max(v.length,hh.length);
  const quarters=count?'<div class="tablebox"><table class="table"><thead><tr><th>Period</th><th>'+visitor+'</th><th>'+home+'</th></tr></thead><tbody>'+Array.from({length:count},(_,i)=>'<tr><td>'+((i<4)?'Q'+(i+1):'OT '+(i-3))+'</td><td>'+esc(v[i]??"—")+'</td><td>'+esc(hh[i]??"—")+'</td></tr>').join("")+'</tbody></table></div>':'<p class="muted">Quarter-by-quarter scoring is not supplied for this game.</p>';
  out.innerHTML='<div class="row"><b>MATCHUP SNAPSHOT</b><button class="secondary" id="backToGames">Back to games</button></div><div class="card" style="margin-top:12px;padding:18px"><div class="eyebrow">'+esc(g.status||"Game status unavailable")+'</div><div class="featureTeams"><div><div class="featureTeam">'+visitor+'</div><div class="featureScore">'+esc(g.visitor_score??"—")+'</div></div><div class="muted">AT</div><div><div class="featureTeam">'+home+'</div><div class="featureScore">'+esc(g.home_score??"—")+'</div></div></div><p class="muted">'+esc([g.period?'Period '+g.period:null,g.time||null,g.postponed?'Postponed':null].filter(Boolean).join(" · ")||"Game details supplied by provider")+'</p>'+quarters+'</div><p class="muted">Snapshot uses the selected game's live provider feed. It does not generate a prediction or infer missing statistics.</p>';
- $("backToGames").onclick=renderGames;
+ $("backToGames").onclick=()=>{activeDataView="games";renderGames();};
 }
 $("liveDataResults").addEventListener("click",e=>{const row=e.target.closest("[data-game-index]");if(row)openGameMatchup(Number(row.dataset.gameIndex));});
 $("liveDataResults").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-game-index]")){e.preventDefault();openGameMatchup(Number(e.target.dataset.gameIndex));}});
 let gamesRequestId=0;
 async function liveLookup(kind,quiet=false){
+ if(kind==="games"){if(!quiet)activeDataView="games";}else{activeDataView="players";}
  const requestId=kind==="games"?++gamesRequestId:0;
  const out=$("liveDataResults");if(!quiet)out.textContent="Loading live data…";
  try{
@@ -198,6 +201,7 @@ async function liveLookup(kind,quiet=false){
  }catch(e){if(kind==="games"&&requestId!==gamesRequestId)return;if(kind==="games"&&quiet){$("gamesUpdated").textContent="Refresh failed · will retry";}else out.textContent="Live lookup failed. Check your connection and try again.";}
 }
 async function openPlayerProfile(id){
+ activeDataView="player-profile";
  const out=$("liveDataResults");out.textContent="Loading player profile…";
  try{
   const r=await fetch("/api/players/"+encodeURIComponent(id),{cache:"no-store"}),d=await r.json();
@@ -222,6 +226,7 @@ async function openPlayerProfile(id){
 $("liveDataResults").addEventListener("click",e=>{const row=e.target.closest("[data-player-id]");if(row)openPlayerProfile(row.dataset.playerId);});
 $("liveDataResults").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-player-id]")){e.preventDefault();openPlayerProfile(e.target.dataset.playerId);}});
 async function liveTeamLookup(){
+ activeDataView="teams";
  const q=$("liveTeamSearch").value.trim(),out=$("liveDataResults");
  if(q.length<2){out.textContent="Enter at least two letters to search teams.";return;}
  out.textContent="Searching live team directory…";
@@ -232,6 +237,7 @@ async function liveTeamLookup(){
  }catch(e){out.textContent=e.message;}
 }
 async function openTeamProfile(id){
+ activeDataView="team-profile";
  const out=$("liveDataResults");out.textContent="Loading team profile…";
  try{
   const r=await fetch("/api/teams/"+encodeURIComponent(id),{cache:"no-store"}),d=await r.json();
@@ -261,6 +267,7 @@ document.querySelectorAll("#leagueNav [data-league]").forEach(button=>button.add
  const title={nba:"NBA scoreboard",nfl:"NFL scoreboard",mlb:"MLB scoreboard",nhl:"NHL scoreboard",epl:"Premier League scoreboard"}[selectedLeague];
  const aside=$("featureAside").querySelector(".big");if(aside)aside.textContent=title;
  $("gamesUpdated").textContent="Loading "+selectedLeague.toUpperCase()+"…";
+ activeDataView="games";
  liveLookup("games");
 }));
 $("liveGamesButton").onclick=()=>liveLookup("games");
@@ -270,7 +277,7 @@ $("livePlayerSearch").addEventListener("keydown",e=>{if(e.key==="Enter")liveLook
 const localToday=localISODate();$("liveGameDate").value=localToday;$("liveGameEndDate").value=localToday;
 loadProviderStatus();
 liveLookup("games");
-let gamesRefreshTimer=setInterval(()=>{if(!document.hidden&&$("liveGameDate").value===localISODate()&&$("liveGameEndDate").value===localISODate())liveLookup("games",true);},30000);
+let gamesRefreshTimer=setInterval(()=>{if(!document.hidden&&activeDataView==="games"&&$("liveGameDate").value===localISODate()&&$("liveGameEndDate").value===localISODate())liveLookup("games",true);},30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&$("liveGameDate").value===localISODate()&&$("liveGameEndDate").value===localISODate())liveLookup("games",true);});
 fillSelects();renderPlayers();renderWatch();renderPicks();
 
