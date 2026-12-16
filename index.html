@@ -63,7 +63,7 @@ button:disabled{opacity:.55;cursor:wait}
 <section id="featureBoard">
 <div class="card" id="featuredGame"><div class="eyebrow">COURTIQ · LIVE GAME CENTER</div><div class="empty">Loading today's NBA scoreboard…</div></div>
 <aside class="card" id="featureAside"><div class="eyebrow">LIVE BOARD</div><div class="big">NBA scoreboard</div><p class="muted">All games returned by the live provider for the selected date.</p><div class="miniStat"><span>Games loaded</span><b id="featureCount">—</b></div><div class="miniStat"><span>Live now</span><b id="featureLive">—</b></div><div class="miniStat"><span>Final</span><b id="featureFinal">—</b></div><p class="muted" style="font-size:11px;margin-top:14px">Scores refresh automatically while today's board is open.</p></aside>
-</section><h1>Every game.<br><span class="accent">Every moment.</span></h1><p class="sub">A sharper workspace for player research, matchup context and prop tracking. Built to separate useful signals from noise.</p>
+</section><h1>Every game.<br><span class="accent">Every moment.</span></h1><p class="sub">A live multi-sport command center for scores, schedules, player research and matchup context. Built to separate useful signals from noise.</p>
 <div class="grid">
 <section class="card hero"><div class="eyebrow">Command center · sample workspace</div><div class="row"><div><div class="big">Tonight's board</div><div class="muted">Explore the sample player pool and test a line against illustrative game logs.</div></div><span class="tag">BETA</span></div><div class="chips"><span class="chip">Player research</span><span class="chip">Prop comparison</span><span class="chip">Pick journal</span><span class="chip">Watchlist</span></div></section>
 <section class="card side"><div class="eyebrow">Model integrity</div><div class="big">No fake edge.</div><p class="muted">Live directory lookup is separate from the sample-stat evaluator. No prediction accuracy is claimed.</p><div class="row"><span class="muted">Provider</span><b id="providerStatus" class="negative">Checking…</b></div><div id="providerMessage" class="muted" style="font-size:12px;margin-top:8px">Checking server connection.</div><div style="margin-top:10px"><button id="testProviderButton">Test live connection</button></div><div class="bar"><span id="providerBar" style="width:18%;background:var(--amber)"></span></div></section>
@@ -145,7 +145,7 @@ function renderFeaturedGame(){
  if(!g){el.innerHTML='<div class="eyebrow">COURTIQ · LIVE GAME CENTER</div><div class="big">No games on this date</div><p class="featureMeta">Choose another date to browse the full schedule.</p>';return;}
  const isLive=statusGroup(g)==="live";
  const visitorScore=g.visitor_score??"—",homeScore=g.home_score??"—";
- el.innerHTML='<div class="eyebrow">FEATURED '+(isLive?'· LIVE NOW':'· NBA GAME BOARD')+'</div><div class="featureTeams"><div><div class="featureTeam">'+esc(g.visitor_team||"TBD")+'</div><div class="featureMeta">AWAY</div></div><div><div class="featureScore">'+esc(visitorScore)+' - '+esc(homeScore)+'</div><div class="featureMeta">'+esc(g.status||"Scheduled")+'</div></div><div><div class="featureTeam">'+esc(g.home_team||"TBD")+'</div><div class="featureMeta">HOME</div></div></div><div class="featureMeta" style="text-align:center;margin-top:18px">'+(isLive?'LIVE SCORE · UPDATES AUTOMATICALLY':esc(g.date||"NBA"))+' · '+latestGames.length+' games in selected range</div>';
+ el.innerHTML='<div class="eyebrow">FEATURED '+(isLive?'· LIVE NOW':'· '+selectedLeague.toUpperCase()+' GAME BOARD')+'</div><div class="featureTeams"><div><div class="featureTeam">'+esc(g.visitor_team||"TBD")+'</div><div class="featureMeta">AWAY</div></div><div><div class="featureScore">'+esc(visitorScore)+' - '+esc(homeScore)+'</div><div class="featureMeta">'+esc(g.status||"Scheduled")+'</div></div><div><div class="featureTeam">'+esc(g.home_team||"TBD")+'</div><div class="featureMeta">HOME</div></div></div><div class="featureMeta" style="text-align:center;margin-top:18px">'+(isLive?'LIVE SCORE · UPDATES AUTOMATICALLY':esc(g.date||"NBA"))+' · '+latestGames.length+' games in selected range</div>';
 }
 function renderGames(){
  renderFeaturedGame();
@@ -169,7 +169,8 @@ async function liveLookup(kind,quiet=false){
   }else{
    const start=$("liveGameDate").value||localISODate(),end=$("liveGameEndDate").value||start;
    if(end<start){out.textContent="End date must be on or after start date.";return;}
-   url=selectedLeague==="nba"?"/api/games?start_date="+encodeURIComponent(start)+"&end_date="+encodeURIComponent(end):"/api/sports/"+selectedLeague+"/games?date="+encodeURIComponent(start);
+   if((Date.parse(end+"T00:00:00Z")-Date.parse(start+"T00:00:00Z"))/86400000>6){out.textContent="Choose a range of seven days or fewer.";return;}
+   url=selectedLeague==="nba"?"/api/games?start_date="+encodeURIComponent(start)+"&end_date="+encodeURIComponent(end):"/api/sports/"+selectedLeague+"/games?date="+encodeURIComponent(start)+"&end_date="+encodeURIComponent(end);
   }
   const r=await fetch(url,{headers:{"Accept":"application/json"},cache:"no-store"}),d=await r.json();
   if(kind==="games"&&requestId!==gamesRequestId)return;
