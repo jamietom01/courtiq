@@ -41,6 +41,26 @@ http.createServer(async(req,res)=>{
     if(result.error) return send(res,result.status||502,result);
     return send(res,200,{data:(result.data||[]).map(p=>({id:p.id,first_name:p.first_name,last_name:p.last_name,position:p.position,team:p.team?{abbreviation:p.team.abbreviation,full_name:p.team.full_name}:null})),meta:result.meta||{}});
   }
+  if(url.pathname==='/api/teams'){
+    if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
+    const search=(url.searchParams.get('search')||'').trim();
+    const params=new URLSearchParams({per_page:'100'});
+    if(search)params.set('search',search);
+    const result=await bdl('/teams?'+params.toString());
+    if(result.error)return send(res,result.status||502,result);
+    const rows=Array.isArray(result.data)?result.data:[];
+    return send(res,200,{data:rows.map(t=>({id:t.id,abbreviation:t.abbreviation,full_name:t.full_name,city:t.city,name:t.name,conference:t.conference,division:t.division})),meta:{count:rows.length,source:'BALLDONTLIE teams'}});
+  }
+  if(url.pathname.startsWith('/api/teams/')){
+    if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
+    const id=url.pathname.split('/')[3];
+    if(!/^\\d+$/.test(id))return send(res,400,{error:'invalid_team_id'});
+    const result=await bdl('/teams/'+id);
+    if(result.error)return send(res,result.status||502,result);
+    const t=result.data||result;
+    if(!t||!t.id)return send(res,404,{error:'team_not_found'});
+    return send(res,200,{data:{id:t.id,abbreviation:t.abbreviation,full_name:t.full_name,city:t.city,name:t.name,conference:t.conference,division:t.division}});
+  }
   if(url.pathname.startsWith('/api/players/')&&url.pathname.endsWith('/stats')){
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const parts=url.pathname.split('/');
