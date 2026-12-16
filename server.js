@@ -41,6 +41,18 @@ http.createServer(async(req,res)=>{
     if(result.error) return send(res,result.status||502,result);
     return send(res,200,{data:(result.data||[]).map(p=>({id:p.id,first_name:p.first_name,last_name:p.last_name,position:p.position,team:p.team?{abbreviation:p.team.abbreviation,full_name:p.team.full_name}:null})),meta:result.meta||{}});
   }
+  if(url.pathname.startsWith('/api/players/')&&url.pathname.endsWith('/stats')){
+    if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
+    const parts=url.pathname.split('/');
+    const id=parts[3],season=Number(url.searchParams.get('season')||new Date().getUTCFullYear());
+    if(!/^\\d+$/.test(id))return send(res,400,{error:'invalid_player_id'});
+    if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear())return send(res,400,{error:'invalid_season'});
+    const result=await bdl('/season_averages?season='+season+'&player_id='+id);
+    if(result.error)return send(res,result.status||502,result);
+    const rows=Array.isArray(result.data)?result.data:[];
+    const fields=['season','player_id','games_played','games_started','min','pts','reb','oreb','dreb','ast','stl','blk','turnover','pf','fgm','fga','fg_pct','fg3m','fg3a','fg3_pct','ftm','fta','ft_pct'];
+    return send(res,200,{data:rows.map(row=>Object.fromEntries(fields.filter(key=>row[key]!==undefined&&row[key]!==null).map(key=>[key,row[key]]))),meta:{season,player_id:Number(id),source:'BALLDONTLIE season averages'}});
+  }
   if(url.pathname.startsWith('/api/players/')){
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const id=url.pathname.split('/')[3];
