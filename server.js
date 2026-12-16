@@ -75,7 +75,7 @@ http.createServer(async(req,res)=>{
   if(url.pathname.startsWith('/api/players/')&&url.pathname.endsWith('/injuries')){
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const id=url.pathname.split('/')[3];
-    if(!/^\\d+$/.test(id))return send(res,400,{error:'invalid_player_id'});
+    if(!/^\d+$/.test(id))return send(res,400,{error:'invalid_player_id'});
     const params=new URLSearchParams({per_page:'100'});params.append('player_ids[]',id);
     const result=await bdl('/nba/v1/player_injuries?'+params.toString());
     if(result.error)return send(res,result.status||502,result);
