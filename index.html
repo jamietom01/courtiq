@@ -112,6 +112,7 @@ button:disabled{opacity:.55;cursor:wait}
 .profileActions{gap:10px;flex-wrap:wrap}.profileActions>div{display:flex;gap:8px;flex-wrap:wrap}.profileShell{margin-top:12px;display:grid;gap:12px}.profileHero{display:flex;align-items:center;gap:17px;padding:22px;border:1px solid #33445a;border-radius:18px;background:radial-gradient(ellipse at 15% 0%,#2b405b 0%,#192433 58%,#121923 100%);min-width:0}.profileAvatar{width:82px;height:82px;flex:0 0 82px;border-radius:25px;display:grid;place-items:center;background:linear-gradient(145deg,#536d8d,#263b55);border:1px solid #7890ad;color:#f3f7ff;font-size:25px;font-weight:900;letter-spacing:.05em}.profileIdentity{min-width:0}.profileName{font-size:clamp(21px,4vw,30px);font-weight:900;line-height:1.12;letter-spacing:-.035em;overflow-wrap:anywhere;margin-top:5px}.profileIdentity p{margin:7px 0 0}.profileStats{border-color:#29384a}@media(max-width:520px){.profileHero{padding:16px;gap:13px}.profileAvatar{width:68px;height:68px;flex-basis:68px;border-radius:20px;font-size:21px}}
 
 .teamProfileHero .teamMark{width:78px;height:78px;flex:0 0 78px;border-radius:22px}.teamProfileHero .teamLogo{inset:5px;width:calc(100% - 10px);height:calc(100% - 10px)}.teamProfileHero .teamFallback{font-size:20px}@media(max-width:520px){.teamProfileHero{padding:16px;gap:13px}.teamProfileHero .teamMark{width:64px;height:64px;flex-basis:64px}}
+.teamSearchIdentity{display:inline-flex;align-items:center;gap:10px;min-width:0}.teamSearchIdentity .teamMark{width:34px;height:34px;flex:0 0 34px;border-radius:10px;font-size:11px}.teamSearchIdentity .teamLogo{inset:3px;width:calc(100% - 6px);height:calc(100% - 6px)}.teamSearchIdentity b{overflow-wrap:anywhere}
 </style>
 </head>
 <body><main class="wrap">
@@ -391,7 +392,7 @@ async function liveTeamLookup(){
   const r=await fetch("/api/teams?search="+encodeURIComponent(q),{cache:"no-store"}),d=await r.json();
   if(viewRequestId!==directoryRequestId||activeDataView!=="teams")return;
   if(!r.ok)throw new Error(d.message||d.error||"Team search unavailable.");
-  out.innerHTML=(d.data||[]).length?'<div class="tablebox"><table class="table"><thead><tr><th>Team</th><th>Conference</th><th>Division</th></tr></thead><tbody>'+d.data.map(t=>'<tr data-team-id="'+esc(t.id)+'" class="team-result" tabindex="0" role="button"><td><b>'+esc(t.full_name||t.name||"Team")+'</b> <span class="muted">'+esc(t.abbreviation||"")+'</span></td><td>'+esc(t.conference||"—")+'</td><td>'+esc(t.division||"—")+'</td></tr>').join("")+'</tbody></table></div><p class="muted">Select a team to open its profile.</p>':'No matching teams found.';
+  out.innerHTML=(d.data||[]).length?'<div class="tablebox"><table class="table"><thead><tr><th>Team</th><th>Conference</th><th>Division</th></tr></thead><tbody>'+d.data.map(t=>'<tr data-team-id="'+esc(t.id)+'" class="team-result" tabindex="0" role="button"><td><span class="teamSearchIdentity">'+teamBadge(t.full_name||t.name||"Team")+'<b>'+esc(t.full_name||t.name||"Team")+'</b></span> <span class="muted">'+esc(t.abbreviation||"")+'</span></td><td>'+esc(t.conference||"—")+'</td><td>'+esc(t.division||"—")+'</td></tr>').join("")+'</tbody></table></div><p class="muted">Select a team to open its profile.</p>':'No matching teams found.';
  }catch(e){if(viewRequestId===directoryRequestId&&activeDataView==="teams")out.textContent=e.message;}
 }
 let comparisonTeams=[];
