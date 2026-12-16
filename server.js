@@ -39,11 +39,39 @@ http.createServer(async(req,res)=>{
   }
   if(url.pathname==='/api/games'){
     if(!process.env.BALLDONTLIE_API_KEY) return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
-    const date=url.searchParams.get('date')||new Date().toISOString().slice(0,10);
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return send(res,400,{error:'invalid_date'});
-    const result=await bdl('/games?dates[]='+encodeURIComponent(date)+'&per_page=100');
-    if(result.error) return send(res,result.status||502,result);
-    return send(res,200,{data:(result.data||[]).map(g=>({id:g.id,date:g.date,status:g.status,home_team:g.home_team?.full_name,visitor_team:g.visitor_team?.full_name,home_score:g.home_team_score,visitor_score:g.visitor_team_score})),meta:result.meta||{}});
+    const date=url.searchParams.get('date');
+    const startDate=url.searchParams.get('start_date')||date||new Date().toISOString().slice(0,10);
+    const endDate=url.searchParams.get('end_date')||date||startDate;
+    const validDate=value=>{
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const d=new Date(value+'T00:00:00Z');
+      return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===value;
+    };
+    if(!validDate(startDate)||!validDate(endDate)||endDate<startDate) return send(res,400,{error:'invalid_date_range',message:'Use valid YYYY-MM-DD dates with end_date on or after start_date.'});
+    const span=(Date.parse(endDate+'T00:00:00Z')-Date.parse(startDate+'T00:00:00Z'))/86400000;
+    if(span>6) return send(res,400,{error:'date_range_too_large',message:'Request up to 7 days at a time.'});
+    const allGames=[];
+    let cursor=null,meta={},pages=0;
+    do {
+      const params=new URLSearchParams({start_date:startDate,end_date:endDate,per_page:'100'});
+      if(cursor!==null) params.set('cursor',String(cursor));
+      const result=await bdl('/games?'+params.toString());
+      if(result.error) return send(res,result.status||502,{...result,partialResults:allGames.length});
+      allGames.push(...(result.data||[]));
+      meta=result.meta||{};
+      cursor=meta.next_cursor??null;
+      pages++;
+    } while(cursor!==null&&pages<10);
+    allGames.sort((a,b)=>String(a.datetime||a.date).localeCompare(String(b.datetime||b.date)));
+    return send(res,200,{
+      data:allGames.map(g=>({
+        id:g.id,date:g.date,datetime:g.datetime||null,status:g.status,status_state:g.status_state||null,
+        period:g.period??null,time:g.time??null,postponed:Boolean(g.postponed),
+        home_team:g.home_team?.full_name||'TBD',visitor_team:g.visitor_team?.full_name||'TBD',
+        home_score:g.home_team_score??null,visitor_score:g.visitor_team_score??null
+      })),
+      meta:{...meta,pagesFetched:pages,complete:cursor===null,totalReturned:allGames.length,start_date:startDate,end_date:endDate}
+    });
   }
   if(url.pathname.startsWith('/api/')) return send(res,404,{error:'not_found'});
   const file=path.join(__dirname,'index.html');
