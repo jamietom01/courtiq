@@ -26,7 +26,7 @@ http.createServer(async(req,res)=>{
   if(url.pathname==='/api/games'){
     if(!process.env.BALLDONTLIE_API_KEY) return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const date=url.searchParams.get('date')||new Date().toISOString().slice(0,10);
-    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return send(res,400,{error:'invalid_date'});
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return send(res,400,{error:'invalid_date'});
     const result=await bdl('/games?dates[]='+encodeURIComponent(date)+'&per_page=100');
     if(result.error) return send(res,result.status||502,result);
     return send(res,200,{data:(result.data||[]).map(g=>({id:g.id,date:g.date,status:g.status,home_team:g.home_team?.full_name,visitor_team:g.visitor_team?.full_name,home_score:g.home_team_score,visitor_score:g.visitor_team_score})),meta:result.meta||{}});
