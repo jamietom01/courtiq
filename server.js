@@ -59,9 +59,11 @@ http.createServer(async(req,res)=>{
     if(result.error)return send(res,result.status||502,result);
     const games=(result.data||[]).map(g=>{
       const home=g.home_team||{},away=g.visitor_team||g.away_team||{};
-      const soccer=sport==='epl',hockey=sport==='nhl',baseball=sport==='mlb';
-      const homeName=home.full_name||home.display_name||g.home_team_name||home.name||'TBD';
-      const awayName=away.full_name||away.display_name||g.away_team_name||away.name||'TBD';
+      const soccer=sport==='epl';
+      const fixture=String(g.name||g.short_name||'');
+      const parts=fixture.split(/\\s+at\\s+|\\s+@\\s+/i);
+      const homeName=home.full_name||home.display_name||g.home_team_name||(soccer?parts[1]:null)||home.name||'TBD';
+      const awayName=away.full_name||away.display_name||g.away_team_name||(soccer?parts[0]:null)||away.name||'TBD';
       return {
         id:g.id,date:g.date||g.game_date||null,datetime:g.datetime||g.start_time_utc||g.date||null,
         status:g.status||g.game_state||g.status_detail||'Scheduled',
