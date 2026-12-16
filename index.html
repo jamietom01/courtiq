@@ -75,7 +75,7 @@ async function testProvider(){const b=$("testProviderButton");b.disabled=true;b.
 $("testProviderButton").onclick=testProvider;
 let latestGames=[];
 function localISODate(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");return y+"-"+m+"-"+d;}
-function statusGroup(g){const state=(g.status_state||"").toLowerCase(),status=(g.status||"").toLowerCase();if(state==="in_progress"||/qtr|halftime|overtime|\b\d+:\d+\b/.test(status))return "live";if(state==="final"||status==="final")return "final";if(state==="scheduled"||/am|pm/.test(status))return "scheduled";return "all";}
+function statusGroup(g){const state=(g.status_state||"").toLowerCase(),status=(g.status||"").toLowerCase();if(state==="in_progress"||status.includes("qtr")||status.includes("halftime")||status.includes("overtime")||/^\d+:\d+/.test(status))return "live";if(state==="final"||status==="final")return "final";if(state==="scheduled"||/am|pm/.test(status))return "scheduled";return "all";}
 function renderGames(){
  const out=$("liveDataResults"),filter=$("gameStatusFilter").value;
  const rows=latestGames.filter(g=>filter==="all"||statusGroup(g)===filter);
