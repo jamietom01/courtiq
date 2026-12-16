@@ -8,7 +8,9 @@ async function bdl(url){
   const key=process.env.BALLDONTLIE_API_KEY;
   if(!key) return {error:'provider_not_configured'};
   try {
-    const response=await fetch(API+url,{headers:{Authorization:key},signal:AbortSignal.timeout(15000)});
+    const isMultiSport=['/nfl/','/mlb/','/nhl/','/epl/'].some(prefix=>url.startsWith(prefix));
+    const providerUrl=isMultiSport?'https://api.balldontlie.io'+url:API+url;
+    const response=await fetch(providerUrl,{headers:{Authorization:key},signal:AbortSignal.timeout(15000)});
     if(!response.ok) return {error:response.status===401?'provider_auth_failed':response.status===403?'plan_access_required':response.status===429?'rate_limited':response.status>=500?'provider_unavailable':'provider_error',status:response.status,retryAfter:response.headers.get('retry-after')||null};
     const payload=await response.json();
     if(!payload||typeof payload!=='object'||!Array.isArray(payload.data)&&!payload.data) return {error:'invalid_provider_response',status:502};
