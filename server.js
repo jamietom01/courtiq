@@ -54,7 +54,7 @@ http.createServer(async(req,res)=>{
   if(url.pathname.startsWith('/api/teams/')){
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const id=url.pathname.split('/')[3];
-    if(!/^\\d+$/.test(id))return send(res,400,{error:'invalid_team_id'});
+    if(!/^\d+$/.test(id))return send(res,400,{error:'invalid_team_id'});
     const result=await bdl('/teams/'+id);
     if(result.error)return send(res,result.status||502,result);
     const t=result.data||result;
@@ -65,7 +65,7 @@ http.createServer(async(req,res)=>{
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const parts=url.pathname.split('/');
     const id=parts[3],season=Number(url.searchParams.get('season')||new Date().getUTCFullYear());
-    if(!/^\\d+$/.test(id))return send(res,400,{error:'invalid_player_id'});
+    if(!/^\d+$/.test(id))return send(res,400,{error:'invalid_player_id'});
     if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear())return send(res,400,{error:'invalid_season'});
     const result=await bdl('/season_averages?season='+season+'&player_id='+id);
     if(result.error)return send(res,result.status||502,result);
@@ -76,7 +76,7 @@ http.createServer(async(req,res)=>{
   if(url.pathname.startsWith('/api/players/')){
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const id=url.pathname.split('/')[3];
-    if(!/^\\d+$/.test(id))return send(res,400,{error:'invalid_player_id'});
+    if(!/^\d+$/.test(id))return send(res,400,{error:'invalid_player_id'});
     const result=await bdl('/players/'+id);
     if(result.error)return send(res,result.status||502,result);
     const p=result.data||result;
