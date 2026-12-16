@@ -222,7 +222,7 @@ async function renderPlayerComparison(){
  const results=await Promise.all(comparisonPlayers.map(async p=>{
   const [seasonResult,gameResult]=await Promise.allSettled([
    fetch("/api/players/"+encodeURIComponent(p.id)+"/stats?season="+season,{cache:"no-store"}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.message||d.error||"Season averages unavailable");return (d.data||[])[0]||null;}),
-   fetch("/api/players/"+encodeURIComponent(p.id)+"/games?season="+season,{cache:"no-store"}).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.message||d.error||"Game log unavailable");return d;})
+   (async()=>{let cursor=null,all=[],pages=0;do{const query="?season="+season+(cursor?"&cursor="+encodeURIComponent(cursor):"");const r=await fetch("/api/players/"+encodeURIComponent(p.id)+"/games"+query,{cache:"no-store"}),d=await r.json();if(!r.ok)throw new Error(d.message||d.error||"Game log unavailable");all=all.concat(Array.isArray(d.data)?d.data:[]);cursor=d.meta?.next_cursor||null;pages++;}while(all.length<10&&cursor&&pages<5);return {data:all,meta:{has_more:Boolean(cursor),pages_loaded:pages}};})()
   ]);
   const row=seasonResult.status==="fulfilled"?seasonResult.value:null;
   const payload=gameResult.status==="fulfilled"?gameResult.value:null;
