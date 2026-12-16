@@ -55,8 +55,13 @@ http.createServer(async(req,res)=>{
     const date=url.searchParams.get('date')||new Date().toISOString().slice(0,10);
     const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
     if(!validDate(date))return send(res,400,{error:'invalid_date',message:'Use YYYY-MM-DD.'});
+    const endDate=url.searchParams.get('end_date')||date;
+    const validDate=value=>/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
+    if(!validDate(endDate)||endDate<date)return send(res,400,{error:'invalid_date_range',message:'Use valid YYYY-MM-DD dates with end_date on or after date.'});
+    const span=(Date.parse(endDate+'T00:00:00Z')-Date.parse(date+'T00:00:00Z'))/86400000;
+    if(span>6)return send(res,400,{error:'date_range_too_large',message:'Request up to 7 days at a time.'});
     const params=new URLSearchParams({per_page:'100'});
-    params.append(config.dateKey,date);
+    for(let day=0;day<=span;day++){const d=new Date(Date.parse(date+'T00:00:00Z')+day*86400000).toISOString().slice(0,10);params.append(config.dateKey,d);}
     const result=await bdl(config.path+'?'+params.toString());
     if(result.error)return send(res,result.status||502,result);
     const games=(result.data||[]).map(g=>{
@@ -78,7 +83,7 @@ http.createServer(async(req,res)=>{
         league:sport.toUpperCase(),sport:config.kind
       };
     }).sort((a,b)=>String(a.datetime||a.date).localeCompare(String(b.datetime||b.date)));
-    return send(res,200,{data:games,meta:{...(result.meta||{}),totalReturned:games.length,date,sport}});
+    return send(res,200,{data:games,meta:{...(result.meta||{}),totalReturned:games.length,date,end_date:endDate,sport}});
   }
   if(url.pathname==='/api/games'){
     if(!process.env.BALLDONTLIE_API_KEY) return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
