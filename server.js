@@ -51,7 +51,7 @@ http.createServer(async(req,res)=>{
     if(!config)return send(res,404,{error:'unsupported_sport',supported:Object.keys(configs)});
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured'});
     const date=url.searchParams.get('date')||new Date().toISOString().slice(0,10);
-    const validDate=value=>/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
+    const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
     if(!validDate(date))return send(res,400,{error:'invalid_date',message:'Use YYYY-MM-DD.'});
     const params=new URLSearchParams({per_page:'100'});
     params.append(config.dateKey,date);
@@ -61,7 +61,7 @@ http.createServer(async(req,res)=>{
       const home=g.home_team||{},away=g.visitor_team||g.away_team||{};
       const soccer=sport==='epl';
       const fixture=String(g.name||g.short_name||'');
-      const parts=fixture.split(/\\s+at\\s+|\\s+@\\s+/i);
+      const parts=fixture.split(/\s+at\s+|\s+@\s+/i);
       const homeName=home.full_name||home.display_name||g.home_team_name||(soccer?parts[1]:null)||home.name||'TBD';
       const awayName=away.full_name||away.display_name||g.away_team_name||(soccer?parts[0]:null)||away.name||'TBD';
       return {
