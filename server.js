@@ -22,13 +22,13 @@ async function bdl(url){
 http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   if(url.pathname==='/api/health') return send(res,200,{ok:true,service:'COURTIQ',timestamp:new Date().toISOString()});
-  if(url.pathname==='/api/status') return send(res,200,{provider:'BALLDONTLIE',configured:Boolean(process.env.BALLDONTLIE_API_KEY),availableFeatures:['players','teams','games'],restrictedFeatures:['player_game_stats','injuries','season_averages','player_props'],message:process.env.BALLDONTLIE_API_KEY?'API key is present. Run Test live connection to verify authentication and plan access.':'Add BALLDONTLIE_API_KEY in Railway Variables to enable live player and game lookup.'});
+  if(url.pathname==='/api/status') return send(res,200,{provider:'BALLDONTLIE',configured:Boolean(process.env.BALLDONTLIE_API_KEY),availableFeatures:['player_directory','team_directory'],planDependentFeatures:['games','standings','season_averages','player_game_stats','injuries','player_props'],message:process.env.BALLDONTLIE_API_KEY?'API key is present. Player and team directory access can be tested here; game feeds and advanced statistics depend on each league subscription.':'Add BALLDONTLIE_API_KEY in Railway Variables to enable provider-backed sports data.'});
   if(url.pathname==='/api/test-provider'){
     if(!process.env.BALLDONTLIE_API_KEY) return send(res,503,{ok:false,error:'provider_not_configured',message:'Add BALLDONTLIE_API_KEY in Railway Variables.'});
     try {
       const result=await bdl('/teams?per_page=1');
       if(result.error) return send(res,result.status||502,{ok:false,...result,message:result.error==='provider_auth_failed'?'The provider rejected this key. Replace it in Railway Variables.':result.error==='plan_access_required'?'The provider account does not have access to this endpoint.':result.error==='rate_limited'?'Provider rate limit reached. Try again shortly.':result.error==='provider_timeout'?'The provider timed out. Try again shortly.':result.error==='provider_network_error'?'COURTIQ could not reach the provider. Try again shortly.':'The provider could not complete the test.'});
-      return send(res,200,{ok:true,provider:'BALLDONTLIE',message:'Connection verified. Live NBA player and game lookup is available.',sampleTeams:(result.data||[]).length});
+      return send(res,200,{ok:true,provider:'BALLDONTLIE',message:'Connection verified. NBA team-directory access is available; game feeds and advanced statistics are checked separately and may require a league subscription.',sampleTeams:(result.data||[]).length});
     } catch(error) {
       return send(res,504,{ok:false,error:'provider_timeout',message:'The provider did not respond in time. Try again.'});
     }
