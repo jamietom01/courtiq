@@ -15,6 +15,16 @@ http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   if(url.pathname==='/api/health') return send(res,200,{ok:true,service:'COURTIQ',timestamp:new Date().toISOString()});
   if(url.pathname==='/api/status') return send(res,200,{provider:'BALLDONTLIE',configured:Boolean(process.env.BALLDONTLIE_API_KEY),availableFeatures:['players','teams','games'],restrictedFeatures:['player_game_stats','injuries','season_averages','player_props'],message:process.env.BALLDONTLIE_API_KEY?'API key configured; live requests are enabled.':'Add BALLDONTLIE_API_KEY in Railway Variables to enable live player and game lookup.'});
+  if(url.pathname==='/api/test-provider'){
+    if(!process.env.BALLDONTLIE_API_KEY) return send(res,503,{ok:false,error:'provider_not_configured',message:'Add BALLDONTLIE_API_KEY in Railway Variables.'});
+    try {
+      const result=await bdl('/teams?per_page=1');
+      if(result.error) return send(res,result.status||502,{ok:false,...result,message:result.error==='provider_auth_failed'?'The provider rejected this key. Replace it in Railway Variables.':result.error==='plan_access_required'?'The provider account does not have access to this endpoint.':result.error==='rate_limited'?'Provider rate limit reached. Try again shortly.':'The provider could not complete the test.'});
+      return send(res,200,{ok:true,provider:'BALLDONTLIE',message:'Connection verified. Live NBA player and game lookup is available.',sampleTeams:(result.data||[]).length});
+    } catch(error) {
+      return send(res,504,{ok:false,error:'provider_timeout',message:'The provider did not respond in time. Try again.'});
+    }
+  }
   if(url.pathname==='/api/players'){
     if(!process.env.BALLDONTLIE_API_KEY) return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const search=(url.searchParams.get('search')||'').trim().slice(0,80);
