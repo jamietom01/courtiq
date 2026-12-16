@@ -278,7 +278,7 @@ const localToday=localISODate();$("liveGameDate").value=localToday;$("liveGameEn
 loadProviderStatus();
 liveLookup("games");
 let gamesRefreshTimer=setInterval(()=>{if(!document.hidden&&activeDataView==="games"&&$("liveGameDate").value===localISODate()&&$("liveGameEndDate").value===localISODate())liveLookup("games",true);},30000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&$("liveGameDate").value===localISODate()&&$("liveGameEndDate").value===localISODate())liveLookup("games",true);});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&activeDataView==="games"&&$("liveGameDate").value===localISODate()&&$("liveGameEndDate").value===localISODate())liveLookup("games",true);});
 fillSelects();renderPlayers();renderWatch();renderPicks();
 
 // Transparent manual-input projection calculator; it does not imply live data.
