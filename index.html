@@ -113,6 +113,29 @@ button:disabled{opacity:.55;cursor:wait}
 
 .teamProfileHero .teamMark{width:78px;height:78px;flex:0 0 78px;border-radius:22px}.teamProfileHero .teamLogo{inset:5px;width:calc(100% - 10px);height:calc(100% - 10px)}.teamProfileHero .teamFallback{font-size:20px}@media(max-width:520px){.teamProfileHero{padding:16px;gap:13px}.teamProfileHero .teamMark{width:64px;height:64px;flex-basis:64px}}
 .teamSearchIdentity{display:inline-flex;align-items:center;gap:10px;min-width:0}.teamSearchIdentity .teamMark{width:34px;height:34px;flex:0 0 34px;border-radius:10px;font-size:11px}.teamSearchIdentity .teamLogo{inset:3px;width:calc(100% - 6px);height:calc(100% - 6px)}.teamSearchIdentity b{overflow-wrap:anywhere}
+
+/* Compact mobile player/team directory cards */
+.profileStats{min-width:0;overflow:hidden}
+.profileStats .summary{grid-template-columns:repeat(3,minmax(0,1fr))}
+.profileStats .summary>div{min-width:0}
+.profileStats .summary b{font-size:clamp(16px,2.5vw,21px);overflow-wrap:anywhere}
+.profileActions{align-items:center;justify-content:space-between}
+.profileActions>div{display:flex;gap:8px;flex-wrap:wrap}
+.profileActions button{white-space:nowrap}
+.teamSearchIdentity{max-width:100%}
+.teamSearchIdentity b{white-space:normal}
+[data-player-id]:focus-visible,[data-team-id]:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+@media(max-width:520px){
+ .profileStats{padding:13px!important}
+ .profileStats .summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .profileStats .summary>div{padding:9px}
+ .profileStats .summary b{font-size:18px}
+ .profileActions{align-items:flex-start}
+ .profileActions>div{width:100%}
+ .profileActions button{flex:1 1 auto}
+ .profileHero{gap:12px;padding:15px}
+ .profileName{font-size:22px}
+}
 </style>
 </head>
 <body><main class="wrap">
