@@ -179,7 +179,7 @@ http.createServer(async(req,res)=>{
   if(url.pathname.startsWith('/api/games/')&&url.pathname.endsWith('/projected-lineups')){
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const id=url.pathname.split('/')[3];
-    if(!/^\\d+$/.test(id))return send(res,400,{error:'invalid_game_id'});
+    if(!/^\d+$/.test(id))return send(res,400,{error:'invalid_game_id'});
     const params=new URLSearchParams({per_page:'100'});params.append('game_ids[]',id);
     const result=await bdl('/nba/v1/projected_lineups?'+params.toString());
     if(result.error)return send(res,result.status||502,result);
