@@ -290,7 +290,7 @@ async function openTeamProfile(id){
  }catch(e){if(viewRequestId===directoryRequestId&&activeDataView==="team-profile")out.textContent=e.message;}
 }
 $("liveDataResults").addEventListener("click",e=>{const player=e.target.closest("[data-player-id]");if(player){openPlayerProfile(player.dataset.playerId);return;}const row=e.target.closest("[data-team-id]");if(row)openTeamProfile(row.dataset.teamId);});
-$("liveDataResults").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-team-id]")){e.preventDefault();openTeamProfile(e.target.dataset.teamId);}});
+$("liveDataResults").addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const player=e.target.closest("[data-player-id]"),team=e.target.closest("[data-team-id]");if(!player&&!team)return;e.preventDefault();if(player)openPlayerProfile(player.dataset.playerId);else openTeamProfile(team.dataset.teamId);});
 $("liveTeamButton").onclick=liveTeamLookup;
 $("livePlayerButton").onclick=()=>liveLookup("players");
 document.querySelectorAll("#leagueNav [data-league]").forEach(button=>button.addEventListener("click",()=>{
