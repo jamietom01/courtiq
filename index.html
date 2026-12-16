@@ -124,7 +124,17 @@ async function testProvider(){const b=$("testProviderButton");b.disabled=true;b.
 $("testProviderButton").onclick=testProvider;
 let latestGames=[];
 function localISODate(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");return y+"-"+m+"-"+d;}
-function statusGroup(g){const state=(g.status_state||"").toLowerCase(),status=(g.status||"").toLowerCase();if(state==="in_progress"||status.includes("qtr")||status.includes("halftime")||status.includes("overtime")||/^\d+:\d+/.test(status))return "live";if(state==="final"||status==="final")return "final";if(state==="scheduled"||/am|pm/.test(status))return "scheduled";return "all";}
+function statusGroup(g){
+ const state=String(g.status_state||"").toLowerCase().replace(/[ -]/g,"_");
+ const status=String(g.status||"").trim().toLowerCase();
+ if(g.postponed||/postponed|cancelled|canceled/.test(status))return "scheduled";
+ if(["final","completed","complete"].includes(state)||/^final(?:\\b|\\s|\/)/.test(status))return "final";
+ if(["in_progress","live","inprogress"].includes(state))return "live";
+ if(/halftime|half time|overtime|\\b[1-4](?:st|nd|rd|th)?\\s*(?:qtr|quarter)\\b|\\bq[1-4]\\b|\\b(?:end of )?(?:1st|2nd|3rd|4th)\\b|^\\d{1,2}:\\d{2}(?:\\s|$)/.test(status))return "live";
+ if(Number(g.period)>0&&!/final/.test(status))return "live";
+ if(["scheduled","pre_game","pregame"].includes(state)||/\\b(?:am|pm)(?:\\s|$)/.test(status)||/scheduled|not started/.test(status))return "scheduled";
+ return "all";
+}
 function renderFeaturedGame(){
  const el=$("featuredGame"),count=$("featureCount"),liveEl=$("featureLive"),finalEl=$("featureFinal");
  if(count)count.textContent=latestGames.length;
@@ -146,7 +156,9 @@ function renderGames(){
  const label=filter==="all"?"All games":filter==="live"?"Live now":filter==="scheduled"?"Upcoming":"Final";
  out.innerHTML='<div class="summary"><div><span class="muted">Games today/range</span><b>'+latestGames.length+'</b></div><div><span class="muted">Live</span><b class="positive">'+live+'</b></div><div><span class="muted">Final</span><b>'+finished+'</b></div></div><div class="row" style="margin-bottom:10px"><b>'+esc(label)+' · '+rows.length+' games</b><span class="muted">'+esc(window.courtiqGameRange||"")+coverage+'</span></div>'+(rows.length?'<div class="tablebox"><table class="table"><thead><tr><th>Matchup</th><th>Status</th><th>Score</th><th>Quarter / Clock</th></tr></thead><tbody>'+rows.map(g=>{const v=(g.visitor_quarters||[]),h=(g.home_quarters||[]);const q=v.length&&h.length?'<small>'+v.map((x,i)=>esc(x)+'-'+esc(h[i]??"—")).join(' · ')+'</small>':"";return '<tr><td><b>'+esc(g.visitor_team||"TBD")+' @ '+esc(g.home_team||"TBD")+'</b></td><td>'+esc(g.status||"—")+(g.postponed?' · Postponed':'')+'</td><td><b>'+esc((g.visitor_score??"—")+" - "+(g.home_score??"—"))+'</b></td><td>'+esc([g.period?'Q'+g.period:null,g.time||null].filter(Boolean).join(" · ")||"—")+(q?'<br>'+q:'')+'</td></tr>';}).join("")+'</tbody></table></div>':'<div class="empty">No '+esc(label.toLowerCase())+' games in this date range.</div>');
 }
+let gamesRequestId=0;
 async function liveLookup(kind,quiet=false){
+ const requestId=kind==="games"?++gamesRequestId:0;
  const out=$("liveDataResults");if(!quiet)out.textContent="Loading live data…";
  try{
   let url;
@@ -159,6 +171,7 @@ async function liveLookup(kind,quiet=false){
    url="/api/games?start_date="+encodeURIComponent(start)+"&end_date="+encodeURIComponent(end);
   }
   const r=await fetch(url,{headers:{"Accept":"application/json"},cache:"no-store"}),d=await r.json();
+  if(kind==="games"&&requestId!==gamesRequestId)return;
   if(!r.ok){const msg=d.message||d.error||"Live data request failed.";if(kind==="games"&&quiet){$("gamesUpdated").textContent="Refresh issue: "+msg;}else out.textContent=msg;return;}
   if(kind==="players"){
    out.innerHTML=d.data.length?'<div class="tablebox"><table class="table"><thead><tr><th>Player</th><th>Position</th><th>Team</th></tr></thead><tbody>'+d.data.map(p=>'<tr><td><b>'+esc(p.first_name+' '+p.last_name)+'</b></td><td>'+esc(p.position||"—")+'</td><td>'+esc(p.team?.abbreviation||"—")+'</td></tr>').join("")+'</tbody></table></div>':'No matching players found.';
@@ -169,7 +182,7 @@ async function liveLookup(kind,quiet=false){
    renderGames();
    $("gamesUpdated").textContent="Updated "+new Date().toLocaleTimeString();
   }
- }catch(e){if(kind==="games"&&quiet){$("gamesUpdated").textContent="Refresh failed · will retry";}else out.textContent="Live lookup failed. Check your connection and try again.";}
+ }catch(e){if(kind==="games"&&requestId!==gamesRequestId)return;if(kind==="games"&&quiet){$("gamesUpdated").textContent="Refresh failed · will retry";}else out.textContent="Live lookup failed. Check your connection and try again.";}
 }
 $("livePlayerButton").onclick=()=>liveLookup("players");
 $("liveGamesButton").onclick=()=>liveLookup("games");
