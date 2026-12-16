@@ -54,7 +54,7 @@ http.createServer(async(req,res)=>{
   if(url.pathname.startsWith('/api/teams/')&&url.pathname.endsWith('/players')){
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const id=url.pathname.split('/')[3];
-    if(!/^\\d+$/.test(id))return send(res,400,{error:'invalid_team_id'});
+    if(!/^\d+$/.test(id))return send(res,400,{error:'invalid_team_id'});
     const params=new URLSearchParams({per_page:'100'});
     params.append('team_ids[]',id);
     const result=await bdl('/players?'+params.toString());
