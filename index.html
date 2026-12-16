@@ -303,6 +303,16 @@ async function openTeamProfile(id){
   out.innerHTML='<div class="row"><b>TEAM PROFILE</b><div><button class="secondary" id="addTeamCompare">Add to comparison</button> <button class="secondary" id="backToTeams">Back to team results</button></div></div><div class="card" style="margin-top:12px;padding:18px"><div class="eyebrow">'+esc(t.abbreviation||"NBA TEAM")+'</div><div class="big">'+esc(t.full_name||t.name||"Team")+'</div><p class="muted">'+esc(t.city||"")+' · '+esc(t.conference||"Conference unavailable")+' Conference</p><div class="summary"><div><span class="muted">Division</span><b>'+esc(t.division||"—")+'</b></div><div><span class="muted">Team ID</span><b>'+esc(String(t.id||"—"))+'</b></div></div><div class="row" style="margin-top:14px"><button class="primary" id="loadTeamRoster">Load team roster</button><button class="secondary" id="loadTeamInjuries">Check team injuries</button></div><div id="teamRosterPanel" style="margin-top:12px"></div><div id="teamInjuryPanel" style="margin-top:12px"></div></div><p class="muted">Official team and roster fields supplied by BALLDONTLIE. Only players returned by the provider are shown.</p>';
   $("addTeamCompare").onclick=()=>addTeamToComparison(t);
   $("backToTeams").onclick=()=>liveTeamLookup();
+  $("loadTeamInjuries").onclick=async()=>{
+   const panel=$("teamInjuryPanel");panel.textContent="Loading provider injury report for this team…";
+   try{
+    const response=await fetch("/api/teams/"+encodeURIComponent(id)+"/injuries",{cache:"no-store"}),payload=await response.json();
+    if(!response.ok)throw new Error(payload.message||payload.error||"Team injury report unavailable.");
+    const records=Array.isArray(payload.data)?payload.data:[];
+    if(!records.length){panel.innerHTML='<div class="card" style="padding:12px"><b>NO INJURY RECORDS RETURNED</b><p class="muted">The provider returned no injury records for this team in the queried results. This does not confirm every player is healthy or available.</p></div>';return;}
+    panel.innerHTML='<div class="eyebrow">TEAM INJURY REPORT · '+records.length+' RECORDS</div><div class="tablebox"><table class="table"><thead><tr><th>Player</th><th>Status</th><th>Expected return</th></tr></thead><tbody>'+records.map(item=>'<tr><td><b>'+esc([item.player?.first_name,item.player?.last_name].filter(Boolean).join(" ")||"Player not identified")+'</b><p class="muted">'+esc(item.description||"No description supplied")+'</p></td><td>'+esc(item.status||"Not provided")+'</td><td>'+esc(item.return_date||"Not provided")+'</td></tr>').join("")+'</tbody></table></div><p class="muted">Source: BALLDONTLIE. Feed scope is limited to the provider records returned by the endpoint. Recheck near game time.</p>';
+   }catch(error){panel.innerHTML='<p class="muted">'+esc(error.message)+'</p><p class="muted">Injury coverage may require an eligible NBA subscription. No player availability is assumed.</p>';}
+  };
   $("loadTeamRoster").onclick=async()=>{
    const panel=$("teamRosterPanel");panel.textContent="Loading provider roster…";
    try{
