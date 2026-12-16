@@ -272,7 +272,7 @@ function openGameMatchup(index){
  };
 }
 $("liveDataResults").addEventListener("click",e=>{const row=e.target.closest("[data-game-index]");if(row)openGameMatchup(Number(row.dataset.gameIndex));});
-$("liveDataResults").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-game-index]")){e.preventDefault();openGameMatchup(Number(e.target.dataset.gameIndex));}});
+$("liveDataResults").addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const row=e.target.closest("[data-player-id],[data-team-id],[data-game-index]");if(!row)return;e.preventDefault();if(row.hasAttribute("data-player-id")){openPlayerProfile(row.dataset.playerId);return;}if(row.hasAttribute("data-team-id")){openTeamProfile(row.dataset.teamId);return;}openGameMatchup(Number(row.dataset.gameIndex));});
 let gamesRequestId=0,directoryRequestId=0;
 async function liveLookup(kind,quiet=false){
  if(kind==="games"){if(!quiet)activeDataView="games";}else{activeDataView="players";gamesRequestId++;}
