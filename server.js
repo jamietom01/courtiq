@@ -8,9 +8,11 @@ async function bdl(url){
   const key=process.env.BALLDONTLIE_API_KEY;
   if(!key) return {error:'provider_not_configured'};
   try {
-    const response=await fetch(API+url,{headers:{Authorization:key},signal:AbortSignal.timeout(10000)});
-    if(!response.ok) return {error:response.status===401?'provider_auth_failed':response.status===403?'plan_access_required':response.status===429?'rate_limited':'provider_error',status:response.status};
-    return await response.json();
+    const response=await fetch(API+url,{headers:{Authorization:key},signal:AbortSignal.timeout(15000)});
+    if(!response.ok) return {error:response.status===401?'provider_auth_failed':response.status===403?'plan_access_required':response.status===429?'rate_limited':response.status>=500?'provider_unavailable':'provider_error',status:response.status,retryAfter:response.headers.get('retry-after')||null};
+    const payload=await response.json();
+    if(!payload||typeof payload!=='object'||!Array.isArray(payload.data)&&!payload.data) return {error:'invalid_provider_response',status:502};
+    return payload;
   } catch(error) {
     return {error:error.name==='TimeoutError'?'provider_timeout':'provider_network_error',status:504};
   }
@@ -52,25 +54,34 @@ http.createServer(async(req,res)=>{
     if(span>6) return send(res,400,{error:'date_range_too_large',message:'Request up to 7 days at a time.'});
     const allGames=[];
     let cursor=null,meta={},pages=0;
+    const seenCursors=new Set();
     do {
       const params=new URLSearchParams({start_date:startDate,end_date:endDate,per_page:'100'});
       if(cursor!==null) params.set('cursor',String(cursor));
       const result=await bdl('/games?'+params.toString());
-      if(result.error) return send(res,result.status||502,{...result,partialResults:allGames.length});
+      if(result.error) return send(res,result.status||502,{...result,partialResults:allGames.length,retryAfter:result.retryAfter||null});
       allGames.push(...(result.data||[]));
       meta=result.meta||{};
-      cursor=meta.next_cursor??null;
+      const next=meta.next_cursor;
+      cursor=(next===undefined||next===null)?null:next;
       pages++;
-    } while(cursor!==null&&pages<10);
+      if(cursor!==null){
+        const key=String(cursor);
+        if(seenCursors.has(key)) return send(res,502,{error:'pagination_loop',message:'The provider returned a repeated page cursor.',partialResults:allGames.length});
+        seenCursors.add(key);
+      }
+    } while(cursor!==null&&pages<25);
     allGames.sort((a,b)=>String(a.datetime||a.date).localeCompare(String(b.datetime||b.date)));
     return send(res,200,{
       data:allGames.map(g=>({
         id:g.id,date:g.date,datetime:g.datetime||null,status:g.status,status_state:g.status_state||null,
         period:g.period??null,time:g.time??null,postponed:Boolean(g.postponed),
         home_team:g.home_team?.full_name||'TBD',visitor_team:g.visitor_team?.full_name||'TBD',
-        home_score:g.home_team_score??null,visitor_score:g.visitor_team_score??null
+        home_score:g.home_team_score??null,visitor_score:g.visitor_team_score??null,
+        home_quarters:[g.home_q1,g.home_q2,g.home_q3,g.home_q4,g.home_ot1,g.home_ot2,g.home_ot3].filter(v=>v!==undefined&&v!==null),
+        visitor_quarters:[g.visitor_q1,g.visitor_q2,g.visitor_q3,g.visitor_q4,g.visitor_ot1,g.visitor_ot2,g.visitor_ot3].filter(v=>v!==undefined&&v!==null)
       })),
-      meta:{...meta,pagesFetched:pages,complete:cursor===null,totalReturned:allGames.length,start_date:startDate,end_date:endDate}
+      meta:{...meta,pagesFetched:pages,complete:cursor===null,totalReturned:allGames.length,start_date:startDate,end_date:endDate,hasMore:cursor!==null}
     });
   }
   if(url.pathname.startsWith('/api/')) return send(res,404,{error:'not_found'});
