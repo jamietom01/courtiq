@@ -66,11 +66,14 @@ http.createServer(async(req,res)=>{
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const id=url.pathname.split('/')[3];
     if(!/^\d+$/.test(id))return send(res,400,{error:'invalid_team_id'});
-    const params=new URLSearchParams({per_page:'100'}),result=await bdl('/nba/v1/player_injuries?'+params.toString());
+    const params=new URLSearchParams({per_page:'100'});
+    const cursor=url.searchParams.get('cursor');
+    if(cursor)params.set('cursor',cursor.slice(0,500));
+    const result=await bdl('/nba/v1/player_injuries?'+params.toString());
     if(result.error)return send(res,result.status||502,result);
     const rows=Array.isArray(result.data)?result.data:[];
     const data=rows.filter(row=>String(row.player?.team?.id??row.team?.id??'')===id).map(row=>({player:row.player?{id:row.player.id,first_name:row.player.first_name,last_name:row.player.last_name}:null,status:row.status||null,description:row.description||null,return_date:row.return_date||null}));
-    return send(res,200,{data,meta:{count:data.length,team_id:Number(id),source:'BALLDONTLIE player injuries',scope:'first 100 provider injury records'}});
+    return send(res,200,{data,meta:{count:data.length,team_id:Number(id),next_cursor:result.meta?.next_cursor??null,has_more:result.meta?.next_cursor!==undefined&&result.meta?.next_cursor!==null,source:'BALLDONTLIE player injuries',scope:'one provider page; continue with next_cursor'}});
   }
   if(url.pathname.startsWith('/api/teams/')){
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
