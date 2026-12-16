@@ -10,11 +10,60 @@
 h1{font-size:clamp(30px,5vw,48px);line-height:1.05;letter-spacing:-.04em;margin:8px 0 10px}.sub{color:var(--muted);max-width:680px;margin:0 0 25px}.accent{color:var(--lime)}
 .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:15px}.card{background:linear-gradient(145deg,rgba(19,41,32,.96),rgba(11,27,21,.96));border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}.hero{grid-column:span 8}.side{grid-column:span 4}.wide{grid-column:span 12}.half{grid-column:span 6}.third{grid-column:span 4}.eyebrow{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);font-weight:800}.big{font-size:30px;font-weight:850;letter-spacing:-.04em;margin:8px 0 2px}.muted{color:var(--muted)}.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:17px}.chip{padding:7px 10px;border-radius:9px;background:#1b382a;color:#d9f6d1;font-size:12px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px}.section{font-size:17px;font-weight:800;margin:0 0 14px}.controls{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:15px}input,select,button{font:inherit;color:var(--text);background:#0a1b14;border:1px solid var(--line);border-radius:10px;padding:10px 12px}input{min-width:190px;flex:1}button{cursor:pointer;font-weight:750}button.primary{background:var(--lime);color:#122017;border-color:var(--lime)}button:hover{filter:brightness(1.08)}.table{width:100%;border-collapse:collapse;font-size:13px}.table th{text-align:left;color:var(--muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:10px 8px}.table td{padding:13px 8px;border-top:1px solid var(--line)}.table tr:hover td{background:#183326}.tag{font-size:11px;padding:4px 7px;border-radius:7px;background:#203c2d;color:var(--lime)}.metric{font-size:22px;font-weight:850}.positive{color:var(--green)}.negative{color:var(--red)}.bar{height:7px;border-radius:9px;background:#263d32;overflow:hidden;margin-top:8px}.bar span{display:block;height:100%;background:var(--lime);border-radius:9px}.player{display:flex;align-items:center;gap:11px}.avatar{width:37px;height:37px;border-radius:12px;background:#254a36;display:grid;place-items:center;font-weight:900;color:var(--lime)}.notice{border:1px solid #66502c;background:#302719;color:#f4d9a1;border-radius:12px;padding:12px 14px;font-size:12px;margin-top:15px}.footer{color:#708b7d;font-size:11px;margin-top:20px}.empty{padding:26px;text-align:center;color:var(--muted)}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0}.summary>div{background:#0a1b14;border:1px solid var(--line);border-radius:10px;padding:10px}.summary b{font-size:21px;display:block}.result-select{padding:7px 8px;font-size:12px}
 @media(max-width:800px){.hero,.side,.half,.third{grid-column:span 12}.wrap{padding:18px 14px 40px}.top{align-items:flex-start}.table{min-width:590px}.tablebox{overflow:auto}.status{font-size:10px}}
+
+/* COURTIQ command-center visual refresh */
+:root{--bg:#080a10;--panel:#141720;--panel2:#1b202b;--line:#292e3a;--text:#f5f6fa;--muted:#9299a8;--lime:#d8e3ff;--green:#37d98b;--red:#ff727b;--amber:#f4c56a}
+body{background:radial-gradient(ellipse at 82% 20%,rgba(112,61,48,.18),transparent 34%),radial-gradient(ellipse at 0% 0%,rgba(35,54,90,.2),transparent 32%),#080a10;color:var(--text)}
+.wrap{max-width:1480px;padding:24px 26px 60px}
+.card{background:linear-gradient(145deg,rgba(24,28,38,.98),rgba(17,20,29,.98));border:1px solid #292e3a;border-radius:23px;box-shadow:0 14px 36px rgba(0,0,0,.18)}
+.mark{background:#e8edf8;color:#10131a}
+.top{margin-bottom:16px}
+.status{background:#141821;border-color:#343a47}
+.grid{gap:16px}
+.hero,.side,.wide,.half,.third{min-width:0}
+input,select,button{background:#10141d;border-color:#303746;color:#f5f6fa;border-radius:12px}
+button.primary{background:#f1f3f8;color:#10131a;border-color:#f1f3f8}
+button:disabled{opacity:.55;cursor:wait}
+.table th{color:#9ba3b4}.table td{border-color:#2a303d}.table tr:hover td{background:#202634}
+.tag,.chip{background:#242b39;color:#dce4f5;border:1px solid #353d4c}
+.notice{background:#28251e;border-color:#625238;color:#f4d9a1}
+.summary>div{background:#10141d;border-color:#303746}
+.empty{color:#a3aaba}
+#leagueNav{display:flex;align-items:center;gap:9px;overflow-x:auto;padding:5px 0 17px;scrollbar-width:none}
+#leagueNav button{white-space:nowrap;border-radius:28px;padding:10px 17px;background:transparent;border-color:transparent;color:#aeb5c3}
+#leagueNav button.active{background:#f0f2f7;color:#11151d}
+#leagueNav button.planned{opacity:.55}
+#featureBoard{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(245px,.8fr);gap:16px;margin:0 0 18px}
+#featuredGame{min-height:220px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden;background:linear-gradient(115deg,rgba(20,23,33,.88),rgba(36,27,39,.9)),radial-gradient(ellipse at 50% 0%,#69425b,transparent 70%);padding:26px}
+.featureTeams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:18px;text-align:center;margin-top:12px}
+.featureTeam{font-weight:800;font-size:17px}.featureScore{font-size:clamp(30px,4vw,48px);font-weight:900;letter-spacing:-.05em}
+.featureMeta{font-size:12px;color:#aeb5c3}
+#featureAside{padding:21px}
+#featureAside .miniStat{display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid #303746;color:#aeb5c3}
+#featureAside b{color:#f5f6fa}
+#liveDataResults .table{min-width:680px}
+#liveDataResults .tablebox{overflow:auto}
+#liveDataResults .table td{padding:15px 10px}
+#liveDataResults .summary b{font-size:25px}
+#gamesUpdated{white-space:nowrap}
+@media(max-width:850px){.wrap{padding:15px 12px 40px}#featureBoard{grid-template-columns:1fr}#featuredGame{min-height:190px;padding:18px}.featureTeams{gap:7px}.featureTeam{font-size:13px}#featureAside{display:none}.grid{gap:12px}.card{border-radius:18px;padding:15px}}
+@media(max-width:520px){#leagueNav button{padding:9px 13px;font-size:12px}.featureScore{font-size:30px}.featureMeta{font-size:11px}}
+
 </style>
 </head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="mark">C</div><div>COURTIQ<small>BASKETBALL INTELLIGENCE</small></div></div><div class="status" id="topStatus"><span class="dot"></span>CHECKING LIVE FEED…</div></header>
-<h1>Read the game.<br><span class="accent">Know the numbers.</span></h1><p class="sub">A sharper workspace for player research, matchup context and prop tracking. Built to separate useful signals from noise.</p>
+<nav id="leagueNav" aria-label="Sports leagues">
+<button class="active" data-league="NBA">★ NBA</button>
+<button class="planned" type="button" title="NFL live data integration planned">🏈 NFL · Coming soon</button>
+<button class="planned" type="button" title="MLB live data integration planned">⚾ MLB · Coming soon</button>
+<button class="planned" type="button" title="NHL live data integration planned">🏒 NHL · Coming soon</button>
+<button class="planned" type="button" title="Soccer live data integration planned">⚽ Soccer · Coming soon</button>
+</nav>
+<section id="featureBoard">
+<div class="card" id="featuredGame"><div class="eyebrow">COURTIQ · LIVE GAME CENTER</div><div class="empty">Loading today's NBA scoreboard…</div></div>
+<aside class="card" id="featureAside"><div class="eyebrow">LIVE BOARD</div><div class="big">NBA scoreboard</div><p class="muted">All games returned by the live provider for the selected date.</p><div class="miniStat"><span>Games loaded</span><b id="featureCount">—</b></div><div class="miniStat"><span>Live now</span><b id="featureLive">—</b></div><div class="miniStat"><span>Final</span><b id="featureFinal">—</b></div><p class="muted" style="font-size:11px;margin-top:14px">Scores refresh automatically while today's board is open.</p></aside>
+</section><h1>Every game.<br><span class="accent">Every moment.</span></h1><p class="sub">A sharper workspace for player research, matchup context and prop tracking. Built to separate useful signals from noise.</p>
 <div class="grid">
 <section class="card hero"><div class="eyebrow">Command center · sample workspace</div><div class="row"><div><div class="big">Tonight's board</div><div class="muted">Explore the sample player pool and test a line against illustrative game logs.</div></div><span class="tag">BETA</span></div><div class="chips"><span class="chip">Player research</span><span class="chip">Prop comparison</span><span class="chip">Pick journal</span><span class="chip">Watchlist</span></div></section>
 <section class="card side"><div class="eyebrow">Model integrity</div><div class="big">No fake edge.</div><p class="muted">Live directory lookup is separate from the sample-stat evaluator. No prediction accuracy is claimed.</p><div class="row"><span class="muted">Provider</span><b id="providerStatus" class="negative">Checking…</b></div><div id="providerMessage" class="muted" style="font-size:12px;margin-top:8px">Checking server connection.</div><div style="margin-top:10px"><button id="testProviderButton">Test live connection</button></div><div class="bar"><span id="providerBar" style="width:18%;background:var(--amber)"></span></div></section>
@@ -76,7 +125,19 @@ $("testProviderButton").onclick=testProvider;
 let latestGames=[];
 function localISODate(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");return y+"-"+m+"-"+d;}
 function statusGroup(g){const state=(g.status_state||"").toLowerCase(),status=(g.status||"").toLowerCase();if(state==="in_progress"||status.includes("qtr")||status.includes("halftime")||status.includes("overtime")||/^\d+:\d+/.test(status))return "live";if(state==="final"||status==="final")return "final";if(state==="scheduled"||/am|pm/.test(status))return "scheduled";return "all";}
+function renderFeaturedGame(){
+ const el=$("featuredGame"),count=$("featureCount"),liveEl=$("featureLive"),finalEl=$("featureFinal");
+ if(count)count.textContent=latestGames.length;
+ const live=latestGames.filter(g=>statusGroup(g)==="live"),final=latestGames.filter(g=>statusGroup(g)==="final");
+ if(liveEl)liveEl.textContent=live.length;if(finalEl)finalEl.textContent=final.length;
+ const g=live[0]||latestGames[0];
+ if(!g){el.innerHTML='<div class="eyebrow">COURTIQ · LIVE GAME CENTER</div><div class="big">No games on this date</div><p class="featureMeta">Choose another date to browse the full schedule.</p>';return;}
+ const isLive=statusGroup(g)==="live";
+ const visitorScore=g.visitor_score??"—",homeScore=g.home_score??"—";
+ el.innerHTML='<div class="eyebrow">FEATURED '+(isLive?'· LIVE NOW':'· NBA GAME BOARD')+'</div><div class="featureTeams"><div><div class="featureTeam">'+esc(g.visitor_team||"TBD")+'</div><div class="featureMeta">AWAY</div></div><div><div class="featureScore">'+esc(visitorScore)+' - '+esc(homeScore)+'</div><div class="featureMeta">'+esc(g.status||"Scheduled")+'</div></div><div><div class="featureTeam">'+esc(g.home_team||"TBD")+'</div><div class="featureMeta">HOME</div></div></div><div class="featureMeta" style="text-align:center;margin-top:18px">'+(isLive?'LIVE SCORE · UPDATES AUTOMATICALLY':esc(g.date||"NBA"))+' · '+latestGames.length+' games in selected range</div>';
+}
 function renderGames(){
+ renderFeaturedGame();
  const out=$("liveDataResults"),filter=$("gameStatusFilter").value;
  const rows=latestGames.filter(g=>filter==="all"||statusGroup(g)===filter);
  const live=latestGames.filter(g=>statusGroup(g)==="live").length;
