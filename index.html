@@ -55,10 +55,10 @@ button:disabled{opacity:.55;cursor:wait}
 <header class="top"><div class="brand"><div class="mark">C</div><div>COURTIQ<small>BASKETBALL INTELLIGENCE</small></div></div><div class="status" id="topStatus"><span class="dot"></span>CHECKING LIVE FEED…</div></header>
 <nav id="leagueNav" aria-label="Sports leagues">
 <button class="active" data-league="NBA">★ NBA</button>
-<button class="planned" type="button" title="NFL live data integration planned">🏈 NFL · Coming soon</button>
-<button class="planned" type="button" title="MLB live data integration planned">⚾ MLB · Coming soon</button>
-<button class="planned" type="button" title="NHL live data integration planned">🏒 NHL · Coming soon</button>
-<button class="planned" type="button" title="Soccer live data integration planned">⚽ Soccer · Coming soon</button>
+<button type="button" data-league="nfl">🏈 NFL</button>
+<button type="button" data-league="mlb">⚾ MLB</button>
+<button type="button" data-league="nhl">🏒 NHL</button>
+<button type="button" data-league="epl">⚽ Premier League</button>
 </nav>
 <section id="featureBoard">
 <div class="card" id="featuredGame"><div class="eyebrow">COURTIQ · LIVE GAME CENTER</div><div class="empty">Loading today's NBA scoreboard…</div></div>
@@ -123,6 +123,7 @@ async function loadProviderStatus(){try{const r=await fetch("/api/status"),d=awa
 async function testProvider(){const b=$("testProviderButton");b.disabled=true;b.textContent="Testing…";$("providerMessage").textContent="Checking authentication and provider access…";try{const r=await fetch("/api/test-provider"),d=await r.json();$("providerStatus").textContent=d.ok?"Verified":(d.error==="provider_auth_failed"?"Key rejected":"Needs attention");$("topStatus").innerHTML='<span class="dot"></span>'+(d.ok?"LIVE NBA FEED VERIFIED":"LIVE FEED NEEDS ATTENTION");$("providerStatus").className=d.ok?"positive":"negative";$("providerMessage").textContent=d.message||d.error||"Connection test failed."; $("providerBar").style.width=d.ok?"100%":"18%";}catch(e){$("providerStatus").textContent="Unavailable";$("providerMessage").textContent="Could not complete the connection test.";}finally{b.disabled=false;b.textContent="Test live connection";}}
 $("testProviderButton").onclick=testProvider;
 let latestGames=[];
+let selectedLeague="nba";
 function localISODate(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");return y+"-"+m+"-"+d;}
 function statusGroup(g){
  const state=String(g.status_state||"").toLowerCase().replace(/[ -]/g,"_");
@@ -168,7 +169,7 @@ async function liveLookup(kind,quiet=false){
   }else{
    const start=$("liveGameDate").value||localISODate(),end=$("liveGameEndDate").value||start;
    if(end<start){out.textContent="End date must be on or after start date.";return;}
-   url="/api/games?start_date="+encodeURIComponent(start)+"&end_date="+encodeURIComponent(end);
+   url=selectedLeague==="nba"?"/api/games?start_date="+encodeURIComponent(start)+"&end_date="+encodeURIComponent(end):"/api/sports/"+selectedLeague+"/games?date="+encodeURIComponent(start);
   }
   const r=await fetch(url,{headers:{"Accept":"application/json"},cache:"no-store"}),d=await r.json();
   if(kind==="games"&&requestId!==gamesRequestId)return;
@@ -178,13 +179,21 @@ async function liveLookup(kind,quiet=false){
   }else{
    latestGames=Array.isArray(d.data)?d.data:[];
    window.courtiqGamesComplete=d.meta?.complete!==false;
-   window.courtiqGameRange=(d.meta?.start_date||"")+" – "+(d.meta?.end_date||"");
+   window.courtiqGameRange=(d.meta?.start_date||d.meta?.date||"")+" – "+(d.meta?.end_date||d.meta?.date||"");
    renderGames();
-   $("gamesUpdated").textContent="Updated "+new Date().toLocaleTimeString();
+   $("gamesUpdated").textContent=selectedLeague.toUpperCase()+" · Updated "+new Date().toLocaleTimeString();
   }
  }catch(e){if(kind==="games"&&requestId!==gamesRequestId)return;if(kind==="games"&&quiet){$("gamesUpdated").textContent="Refresh failed · will retry";}else out.textContent="Live lookup failed. Check your connection and try again.";}
 }
 $("livePlayerButton").onclick=()=>liveLookup("players");
+document.querySelectorAll("#leagueNav [data-league]").forEach(button=>button.addEventListener("click",()=>{
+ selectedLeague=button.dataset.league;
+ document.querySelectorAll("#leagueNav [data-league]").forEach(b=>b.classList.toggle("active",b===button));
+ const title={nba:"NBA scoreboard",nfl:"NFL scoreboard",mlb:"MLB scoreboard",nhl:"NHL scoreboard",epl:"Premier League scoreboard"}[selectedLeague];
+ const aside=$("featureAside").querySelector(".big");if(aside)aside.textContent=title;
+ $("gamesUpdated").textContent="Loading "+selectedLeague.toUpperCase()+"…";
+ liveLookup("games");
+}));
 $("liveGamesButton").onclick=()=>liveLookup("games");
 $("refreshGamesButton").onclick=()=>liveLookup("games");
 $("gameStatusFilter").onchange=renderGames;
