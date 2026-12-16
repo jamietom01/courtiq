@@ -39,6 +39,43 @@ http.createServer(async(req,res)=>{
     if(result.error) return send(res,result.status||502,result);
     return send(res,200,{data:(result.data||[]).map(p=>({id:p.id,first_name:p.first_name,last_name:p.last_name,position:p.position,team:p.team?{abbreviation:p.team.abbreviation,full_name:p.team.full_name}:null})),meta:result.meta||{}});
   }
+  if(url.pathname.startsWith('/api/sports/')){
+    const sport=url.pathname.split('/')[3];
+    const configs={
+      nfl:{path:'/nfl/v1/games',dateKey:'dates[]',kind:'football'},
+      mlb:{path:'/mlb/v1/games',dateKey:'dates[]',kind:'baseball'},
+      nhl:{path:'/nhl/v1/games',dateKey:'dates[]',kind:'hockey'},
+      epl:{path:'/epl/v2/matches',dateKey:'dates[]',kind:'soccer'}
+    };
+    const config=configs[sport];
+    if(!config)return send(res,404,{error:'unsupported_sport',supported:Object.keys(configs)});
+    if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured'});
+    const date=url.searchParams.get('date')||new Date().toISOString().slice(0,10);
+    const validDate=value=>/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
+    if(!validDate(date))return send(res,400,{error:'invalid_date',message:'Use YYYY-MM-DD.'});
+    const params=new URLSearchParams({per_page:'100'});
+    params.append(config.dateKey,date);
+    const result=await bdl(config.path+'?'+params.toString());
+    if(result.error)return send(res,result.status||502,result);
+    const games=(result.data||[]).map(g=>{
+      const home=g.home_team||{},away=g.visitor_team||g.away_team||{};
+      const soccer=sport==='epl',hockey=sport==='nhl',baseball=sport==='mlb';
+      const homeName=home.full_name||home.display_name||g.home_team_name||home.name||'TBD';
+      const awayName=away.full_name||away.display_name||g.away_team_name||away.name||'TBD';
+      return {
+        id:g.id,date:g.date||g.game_date||null,datetime:g.datetime||g.start_time_utc||g.date||null,
+        status:g.status||g.game_state||g.status_detail||'Scheduled',
+        status_state:g.status_state||null,period:g.period??null,time:g.time_remaining||g.display_clock||null,
+        postponed:['postponed','canceled','cancelled'].includes(g.status_state),
+        home_team:homeName,visitor_team:awayName,
+        home_score:g.home_team_score??g.home_score??g.home_team_data?.runs??null,
+        visitor_score:g.visitor_team_score??g.away_score??g.away_team_score??g.away_team_data?.runs??null,
+        venue:g.venue||g.venue_name||null,
+        league:sport.toUpperCase(),sport:config.kind
+      };
+    }).sort((a,b)=>String(a.datetime||a.date).localeCompare(String(b.datetime||b.date)));
+    return send(res,200,{data:games,meta:{...(result.meta||{}),totalReturned:games.length,date,sport}});
+  }
   if(url.pathname==='/api/games'){
     if(!process.env.BALLDONTLIE_API_KEY) return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const date=url.searchParams.get('date');
