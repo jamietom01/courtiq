@@ -1054,7 +1054,7 @@ renderPicks();
   button.disabled=true;button.textContent="Testing…";out.textContent="Testing against completed provider game logs…";
   try{
    const season=(new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1);
-   const response=await fetch("/api/players/"+encodeURIComponent(currentPlayer.id)+"/backtest?season="+season,{cache:"no-store"}),payload=await response.json();
+   const backtestEndpoint=currentPlayer.provider==="ESPN"?"/api/espn/players/"+encodeURIComponent(currentPlayer.id)+"/backtest?season="+(season+1):"/api/players/"+encodeURIComponent(currentPlayer.id)+"/backtest?season="+season;\n   const response=await fetch(backtestEndpoint,{cache:"no-store"}),payload=await response.json();
    if(!response.ok)throw new Error(payload.message||payload.error||"Backtest unavailable.");
    const labels={pts:"POINTS",reb:"REBOUNDS",ast:"ASSISTS",fg3m:"3-POINTERS"};
    const rows=Object.entries(payload.data||{}).map(([key,value])=>'<tr><td>'+labels[key]+'</td><td>'+value.games+'</td><td>'+(value.mae===null?"—":value.mae.toFixed(2))+'</td><td>'+(value.rmse===null?"—":value.rmse.toFixed(2))+'</td><td>'+(value.bias===null?"—":(value.bias>0?"+":"")+value.bias.toFixed(2))+'</td></tr>').join("");
