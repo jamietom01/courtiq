@@ -238,10 +238,16 @@ button:disabled{opacity:.55;cursor:wait}
  .ptSpotlightValue{font-size:48px}.ptQuickStats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:600px){.playerTerminal{grid-template-columns:1fr}.ptChartPanel{grid-column:auto}.ptPanel{padding:13px}.ptName{font-size:18px}}
+
+/* Simplified player research: hide duplicate summaries and unavailable/secondary panels. */
+#ptQuickStats,#ptPlainInsight,#ptInjury,#ptOpponentSplits{display:none!important}
+#ptConsistency{display:none!important}
+#ptRunBacktest{display:none!important}
+#ptBacktestResult{display:none!important}
 </style>
 </head>
 <body><main class="wrap">
-<header class="top"><div class="brand"><div class="mark">C</div><div>COURTIQ<small>ALL-SPORTS INTELLIGENCE</small></div></div><div class="status" id="topStatus"><span class="dot"></span>CHECKING LIVE FEED…</div></header>
+<header class="top"><div class="brand"><div class="mark">C</div><div>COURTIQ<small>ALL-SPORTS INTELLIGENCE</small></div></div><div class="status" id="topStatus"><span class="dot"></span>LIVE DATA STATUS</div></header>
 <nav id="leagueNav" aria-label="Sports leagues">
 <button class="active" data-league="nba">★ NBA</button>
 <button type="button" data-league="nfl">🏈 NFL</button>
