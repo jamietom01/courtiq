@@ -139,19 +139,31 @@ http.createServer(async(req,res)=>{
   if(url.pathname.startsWith('/api/espn/players/')){
     const parts=url.pathname.split('/'),id=parts[4],kind=parts[5]||'profile';
     if(!/^\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
-    const season=Number(url.searchParams.get('season')||new Date().getUTCFullYear());
-    if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear())return send(res,400,{error:'invalid_season'});
+    const season=Number(url.searchParams.get('season')||new Date().getUTCFullYear()+1);
+    if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear()+1)return send(res,400,{error:'invalid_season'});
     try{
       if(kind==='stats'||kind==='games'){
         const suffix=kind==='stats'?'stats':'gamelog';
-        const data=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/'+suffix+'?season='+season);
-        let summary=null,normalized=null;
+        const data=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/'+suffix+'?season='+season+(kind==='stats'?'&seasontype=2':''));
+        let normalized=[];
         if(kind==='stats'){
-          summary=(data.categories||[]).map(category=>({category:category.displayName||category.name||'Statistics',labels:category.labels||[],values:category.totals||[]}));
+          const categories=Array.isArray(data.categories)?data.categories:[];
+          const category=categories.find(item=>String(item.name||'').toLowerCase()==='general')||categories[0]||{};
+          const labels=(category.labels||[]).map(label=>String(label).toUpperCase());
+          const totals=category.totals||[];
+          const values={};labels.forEach((label,index)=>values[label]=totals[index]??null);
+          const numberFrom=value=>{if(value===null||value===undefined||value==='')return null;const n=Number(value);return Number.isFinite(n)?n:null;};
+          normalized=[{
+            season,
+            games_played:numberFrom(values.GP),games_started:numberFrom(values.GS),min:numberFrom(values.MIN),
+            pts:numberFrom(values.PTS),reb:numberFrom(values.REB),ast:numberFrom(values.AST),
+            stl:numberFrom(values.STL),blk:numberFrom(values.BLK),turnover:numberFrom(values.TO),
+            fg_pct:numberFrom(values['FG%']),fg3_pct:numberFrom(values['3P%']),ft_pct:numberFrom(values['FT%'])
+          }].filter(row=>row.games_played!==null);
         }else{
           const events=data.events&&typeof data.events==='object'?data.events:{};
           const seasonTypes=Array.isArray(data.seasonTypes)?data.seasonTypes:[];
-          const numberFrom=(value)=>{if(value===null||value===undefined||value==='')return null;const match=String(value).match(/^-?\\d+(?:\\.\\d+)?/);return match?Number(match[0]):null;};
+          const numberFrom=value=>{if(value===null||value===undefined||value==='')return null;const match=String(value).match(/^-?\d+(?:\.\d+)?/);return match?Number(match[0]):null;};
           const rows=[];
           for(const seasonType of seasonTypes){
             for(const category of (seasonType.categories||[])){
@@ -160,11 +172,10 @@ http.createServer(async(req,res)=>{
                 const meta=events[String(item.eventId)]||{};
                 const raw=Array.isArray(item.stats)?item.stats:[];
                 const values={};labels.forEach((label,index)=>values[label]=raw[index]??null);
-                const three=String(values['3PT']||'').match(/^(\\d+)/);
+                const three=String(values['3PT']||'').match(/^(\d+)/);
                 const field=(...keys)=>{for(const key of keys){if(values[key]!==undefined)return numberFrom(values[key]);}return null;};
                 const opponent=meta.opponent&&typeof meta.opponent==='object'?meta.opponent:{};
                 const date=meta.gameDate||meta.date||meta.eventDate||null;
-                const homeAway=String(meta.homeAway||meta.home_away||'').toLowerCase();
                 rows.push({
                   id:String(item.eventId||meta.id||''),
                   min:field('MIN','MINUTES'),pts:field('PTS','POINTS'),reb:field('REB','REBOUNDS'),
@@ -173,15 +184,14 @@ http.createServer(async(req,res)=>{
                   turnover:field('TO','TOV','TURNOVERS'),
                   game:{date,opponent_abbreviation:opponent.abbreviation||meta.opponentAbbreviation||meta.opponentDisplayName||null,
                     opponent:{id:opponent.id||null,abbreviation:opponent.abbreviation||null},
-                    gameResult:meta.gameResult||meta.result||null,homeAway}
+                    gameResult:meta.gameResult||meta.result||null,homeAway:String(meta.homeAway||meta.home_away||'').toLowerCase()}
                 });
               }
             }
           }
-          normalized=rows.filter(row=>row.game.date&&Object.values(row).some(value=>typeof value==='number')).sort((a,b)=>new Date(b.game.date)-new Date(a.game.date));
-          summary=normalized;
+          normalized=rows.filter(row=>row.game.date&&['pts','reb','ast','stl','blk','fg3m','turnover'].some(key=>typeof row[key]==='number')).sort((x,y)=>new Date(y.game.date)-new Date(x.game.date));
         }
-        return send(res,200,{data:kind==='games'?normalized:data,summary,meta:{provider:'ESPN',source:'ESPN public athlete '+suffix,player_id:id,season,unofficial:true,count:kind==='games'?normalized.length:undefined}});
+        return send(res,200,{data:normalized,meta:{provider:'ESPN',source:'ESPN public athlete '+suffix,player_id:id,season,unofficial:true,count:normalized.length}});
       }
       if(kind!=='profile')return send(res,404,{error:'unknown_player_resource',allowed:['profile','stats','games']});
       const data=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/overview');
