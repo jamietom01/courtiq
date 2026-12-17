@@ -389,10 +389,11 @@ async function liveLookup(kind,quiet=false){
   const r=await fetch(url,{headers:{"Accept":"application/json"},cache:"no-store"}),d=await r.json();
   if(kind==="games"&&(requestId!==gamesRequestId||activeDataView!=="games"))return;
   if(kind==="players"&&(viewRequestId!==directoryRequestId||activeDataView!=="players"))return;
-  if(!r.ok){const msg=d.message||d.error||"Live data request failed.";if(kind==="games"){if(d.error==="plan_access_required"||d.error==="rate_limited")gamesFeedBlocked=true;$("topStatus").innerHTML='<span class="dot"></span>'+(d.error==="plan_access_required"?"FEED ACCESS REQUIRED":d.error==="rate_limited"?"FEED RATE LIMITED":"FEED ISSUE");$("gamesUpdated").textContent=(d.error==="rate_limited"?"Rate limited · ":"Feed issue · ")+msg;}if(kind==="games"&&quiet){return;}out.textContent=msg;return;}
+  if(!r.ok){const msg=d.message||d.error||"Live data request failed.";if(kind==="games"){if(d.error==="plan_access_required"||d.error==="rate_limited"||d.error==="provider_auth_failed")gamesFeedBlocked=true;$("topStatus").innerHTML='<span class="dot"></span>'+(d.error==="plan_access_required"?"FEED ACCESS REQUIRED":d.error==="rate_limited"?"FEED RATE LIMITED":d.error==="provider_auth_failed"?"PROVIDER AUTH REQUIRED":"FEED ISSUE");$("gamesUpdated").textContent=(d.error==="rate_limited"?"Rate limited · ":d.error==="provider_auth_failed"?"Authorization · ":d.error==="plan_access_required"?"Access required · ":"Feed issue · ")+msg;}if(kind==="games"&&quiet){return;}out.textContent=msg;return;}
   if(kind==="players"){
    out.innerHTML=d.data.length?'<div class="tablebox"><table class="table"><thead><tr><th>Player</th><th>Position</th><th>Team</th></tr></thead><tbody>'+d.data.map(p=>'<tr class="player-result" data-player-id="'+esc(p.id)+'" tabindex="0" role="button" aria-label="Open '+esc(p.first_name+' '+p.last_name)+' profile"><td><b>'+esc(p.first_name+' '+p.last_name)+'</b></td><td>'+esc(p.position||"—")+'</td><td>'+esc(p.team?.abbreviation||"—")+'</td></tr>').join("")+'</tbody></table></div><p class="muted">Select a player to open their provider profile.</p>':'No matching players found.';
   }else{
+   gamesFeedBlocked=false;
    latestGames=Array.isArray(d.data)?d.data:[];
    window.courtiqGamesComplete=d.meta?.complete!==false;
    window.courtiqGameRange=(d.meta?.start_date||d.meta?.date||"")+" – "+(d.meta?.end_date||d.meta?.date||"");
