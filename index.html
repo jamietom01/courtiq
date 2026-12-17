@@ -201,6 +201,20 @@ button:disabled{opacity:.55;cursor:wait}
 .ptQuickStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .ptQuickStats>div{padding:10px;border:1px solid #303c4d;border-radius:11px;background:#111923}
 .ptQuickStats b{display:block;font-size:20px}
+.ptPlainInsight{margin-top:12px;padding:14px;border:1px solid #354253;border-radius:15px;background:linear-gradient(145deg,#182331,#111923)}
+.ptPlainHead{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:10px;font-weight:900;letter-spacing:.12em;color:#dce7f4}
+.ptPlainTag{padding:5px 8px;border-radius:20px;background:#253b32;color:#83e9b0;font-size:9px;letter-spacing:.08em}
+.ptPlainLead{font-size:15px;line-height:1.45;font-weight:750;margin:11px 0 12px;color:#f3f6fb}
+.ptPlainGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ptPlainGrid>div{min-width:0;padding:10px;border-radius:11px;background:#101722;border:1px solid #2c394a}
+.ptPlainGrid small{display:block;color:#94a5ba;font-size:9px;font-weight:850;letter-spacing:.08em}
+.ptPlainGrid b{display:block;font-size:13px;line-height:1.3;margin:6px 0;color:#f0f5fb}
+.ptPlainGrid span{display:block;font-size:10px;line-height:1.4;color:#aab7c8}
+.ptPlainFoot{margin-top:11px;font-size:10px;line-height:1.45;color:#98a8bc}
+.ptRecentTile.isUnder{border-color:#596477;background:#283140;color:#e2e8f0}
+.ptRecentTile.isPush{border-color:#c69c4d;background:#4b3c24;color:#ffdda0}
+.ptRecentTile.isMissing{opacity:.55}
+@media(max-width:600px){.ptPlainGrid{grid-template-columns:1fr}.ptPlainGrid>div{padding:9px}.ptPlainLead{font-size:14px}}
 .ptQuickStats small{font-size:10px;color:#9eacbf}
 @media(max-width:600px){
  #playerTerminal{grid-template-columns:1fr}
@@ -240,7 +254,7 @@ button:disabled{opacity:.55;cursor:wait}
    <div class="ptSpotlightSide"><b id="ptSpotlightHit">—</b><span class="ptSpotlightLabel">ABOVE LINE</span></div>
   </div>
   <div class="ptRecentTiles" id="ptRecentTiles"><div class="ptEmpty">Recent game results appear here.</div></div>
-  <div class="ptQuickStats" id="ptQuickStats"><div><small>AVERAGE</small><b>—</b></div><div><small>GAMES</small><b>—</b></div><div><small>MARKET</small><b>—</b></div></div>
+  <div class="ptQuickStats" id="ptQuickStats"><div><small>AVERAGE</small><b>—</b></div><div><small>GAMES</small><b>—</b></div><div><small>MARKET</small><b>—</b></div></div><section class="ptPlainInsight" id="ptPlainInsight" aria-live="polite"><div class="ptPlainHead"><span>COURTIQ EXPLAINED</span><span class="ptPlainTag">PLAIN ENGLISH</span></div><div class="ptPlainLead" id="ptPlainLead">Choose a player to see what the recent numbers mean.</div><div class="ptPlainGrid"><div><small>RECENT DIRECTION</small><b id="ptTrendText">Waiting for game logs</b><span id="ptTrendNote">Compares newest games with earlier games in this sample.</span></div><div><small>YOUR LINE</small><b id="ptLineText">Waiting for a line</b><span id="ptLineNote">Shows how often the player finished above, below, or exactly on the line.</span></div><div><small>DATA QUALITY</small><b id="ptSampleText">No sample yet</b><span id="ptSampleNote">Small samples can swing sharply.</span></div></div><div class="ptPlainFoot">Historical results describe past games. They are not a guarantee or a prediction of the next game.</div></section>
   <div class="ptInjury" id="ptInjury" aria-live="polite">INJURY STATUS · NOT CHECKED</div>
   <div class="ptChart" id="ptChart"><div class="ptEmpty">Search for a player on the left. COURTIQ will show available game-by-game stats here.</div></div>
   <div class="ptLog"><div class="ptTitle">GAME LOG</div><div class="tablebox"><table class="table"><thead><tr><th>Date</th><th>OPP</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody id="ptGameRows"><tr><td colspan="5" class="ptEmpty">No player selected.</td></tr></tbody></table></div></div>
@@ -682,6 +696,18 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   const recent=currentRows.slice(0,6);
   el("ptRecentTiles").innerHTML=recent.length?recent.map((row,index)=>{const v=row[currentStat],ok=v!==null&&v!==undefined&&Number.isFinite(Number(v)),n=ok?Number(v):null;return '<div class="ptRecentTile '+(validLine&&ok&&n>line?'isOver':'')+'"><b>'+(ok?fmt(n):"—")+'</b><small>'+(row.game?.date||"Game").slice(5,10)+'</small></div>';}).join(""):'<div class="ptEmpty">No recent game results available.</div>';
   el("ptQuickStats").innerHTML='<div><small>AVERAGE · L'+windowSize+'</small><b>'+(avg===null?"—":fmt(avg))+'</b></div><div><small>VALID GAMES</small><b>'+vals.length+'</b></div><div><small>MARKET</small><b>'+esc(labels[currentStat])+'</b></div>';
+  const recent3=visibleRows.slice(0,Math.min(3,visibleRows.length)).map(r=>Number(r[currentStat])).filter(Number.isFinite);
+  const earlier3=visibleRows.slice(3,6).map(r=>Number(r[currentStat])).filter(Number.isFinite);
+  const recentAvg=recent3.length?recent3.reduce((a,b)=>a+b,0)/recent3.length:null;
+  const earlierAvg=earlier3.length?earlier3.reduce((a,b)=>a+b,0)/earlier3.length:null;
+  const trend=recentAvg===null||earlierAvg===null?null:recentAvg-earlierAvg;
+  el("ptTrendText").textContent=trend===null?"Not enough games":Math.abs(trend)<0.5?"About the same":trend>0?"Trending higher":"Trending lower";
+  el("ptTrendNote").textContent=trend===null?"Need at least four usable games to compare.":"Newest "+recent3.length+" avg "+fmt(recentAvg)+" vs earlier "+earlier3.length+" avg "+fmt(earlierAvg)+".",
+  el("ptLineText").textContent=!validLine||!vals.length?"Enter a line":hits+" of "+decisions+" over";
+  el("ptLineNote").textContent=!validLine||!vals.length?"Compares completed games in this sample.":pushes+" pushes · "+(decisions-hits)+" unders · "+(decisions?Math.round(hits/decisions*100)+"% over":"No decisions");
+  el("ptSampleText").textContent=vals.length>=10?"Useful sample":vals.length>=5?"Small sample":vals.length?"Very small sample":"No sample";
+  el("ptSampleNote").textContent=vals.length>=10?"Ten or more games; results can still vary.":vals.length>=5?"Five to nine games; treat the hit rate cautiously.":vals.length?"Fewer than five games; one result changes the percentage a lot.":"No valid stat values were returned."; 
+  el("ptPlainLead").textContent=avg===null?"No usable game stats are available yet.":playerLabel+" is averaging "+fmt(avg)+" "+labels[currentStat].toLowerCase()+" across "+vals.length+" of the selected last "+windowSize+" games. "+(validLine&&decisions?hits+" of "+decisions+" non-push games cleared your "+fmt(line)+" line.":"Set a line to compare historical results.");
   el("ptHitRate").textContent=validLine&&decisions>0?(hits+"/"+decisions+" · "+(hits/decisions*100).toFixed(0)+"%"):"—";
   const sampleNote=vals.length<5?" · VERY SMALL SAMPLE":vals.length<10?" · LIMITED SAMPLE":vals.length<15?" · MODERATE SAMPLE":" · LARGER SAMPLE";
   el("ptHitDetail").textContent=validLine&&vals.length?("Over "+line+" "+labels[currentStat]+" · "+hits+" over · "+(decisions-hits)+" under"+(pushes?" · "+pushes+" push"+(pushes===1?"":"es"):"")+" · "+decisions+" decisions"+sampleNote+". Historical results only; not a prediction."):"Enter a line to calculate historical results.";
