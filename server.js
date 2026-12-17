@@ -197,7 +197,7 @@ http.createServer(async(req,res)=>{
       const data=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/overview');
       const snapshot=data.statistics?{labels:data.statistics.labels||[],names:data.statistics.names||[],values:data.statistics.values||[],displayValues:data.statistics.displayValues||[]}:null;
       return send(res,200,{data,summary:snapshot,meta:{provider:'ESPN',source:'ESPN public athlete overview',player_id:id,unofficial:true}});
-    }catch(error){return send(res,error.status||502,{error:'espn_unavailable',message:error.message||'ESPN player data is temporarily unavailable.'});}
+    }catch(error){console.error('[COURTIQ] ESPN player data failed',{kind,id,season,status:error.status||null,message:error.message||'unknown'});return send(res,error.status||502,{error:'espn_unavailable',message:error.message||'ESPN player data is temporarily unavailable.'});}
   }
   if(url.pathname==='/api/nba/players'){
     const query=(url.searchParams.get('search')||'').trim().slice(0,80);
