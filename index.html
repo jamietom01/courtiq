@@ -638,6 +638,9 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   }catch(e){el("ptSearchStatus").textContent=e.message;out.innerHTML='<div class="ptEmpty">Live player search unavailable. Check provider access.</div>';}
  }
  el("ptSearch").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(search,300);});
+ /* Populate the research terminal on first visit instead of presenting an empty card. */
+ el("ptSearch").value="Nikola Jokic";
+ search().then(()=>{const first=el("ptSearchResults").querySelector("[data-pt-player]");if(first)first.click();});
  el("ptLine").addEventListener("input",render);
  el("ptMarkets").querySelectorAll("[data-pt-stat]").forEach(b=>b.onclick=()=>{currentStat=b.dataset.ptStat;el("ptMarkets").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();});
 })();
