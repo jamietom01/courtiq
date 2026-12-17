@@ -919,8 +919,8 @@ renderPicks();
    fillOpponentOptions();
    const bdlSeason=(new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1);
    const nbaYear=(new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1);
-   let season=p.provider==="ESPN"?nbaYear+1:nbaYear;
-   const endpointFor=player=>player.provider==="NBA_STATS"?"/api/nba/players/"+encodeURIComponent(player.id)+"/games?season="+(nbaYear+"-"+String(nbaYear+1).slice(-2)):player.provider==="ESPN"?"/api/espn/players/"+encodeURIComponent(player.id)+"/games?season="+(nbaYear+1):"/api/players/"+encodeURIComponent(player.id)+"/games?season="+nbaYear;
+   let season=p.provider==="ESPN"?nbaYear:nbaYear;
+   const endpointFor=player=>player.provider==="NBA_STATS"?"/api/nba/players/"+encodeURIComponent(player.id)+"/games?season="+(nbaYear+"-"+String(nbaYear).slice(-2)):player.provider==="ESPN"?"/api/espn/players/"+encodeURIComponent(player.id)+"/games?season="+(nbaYear):"/api/players/"+encodeURIComponent(player.id)+"/games?season="+nbaYear;
    let endpoint=endpointFor(p),r=await fetch(endpoint,{cache:"no-store"}),d=await r.json();
    if(requestId!==playerRequestId)return;
    if((!r.ok||!Array.isArray(d.data)||!d.data.length)&&p.provider!=="ESPN"){
@@ -937,7 +937,7 @@ renderPicks();
        const espnPlayer={...candidate,provider:"ESPN"};
        const er=await fetch(endpointFor(espnPlayer),{cache:"no-store"}),ed=await er.json();
        if(requestId!==playerRequestId)return;
-       if(er.ok&&Array.isArray(ed.data)&&ed.data.length){p=espnPlayer;currentPlayer=p;season=nbaYear+1;r=er;d=ed;}
+       if(er.ok&&Array.isArray(ed.data)&&ed.data.length){p=espnPlayer;currentPlayer=p;season=nbaYear;r=er;d=ed;}
       }
      }
     }
@@ -974,7 +974,7 @@ renderPicks();
    }
    if(statsPlayer.provider==="ESPN"){
     try{
-     const ar=await fetch("/api/espn/players/"+encodeURIComponent(statsPlayer.id)+"/stats?season="+(nbaYear+1),{cache:"no-store"}),ad=await ar.json();
+     const ar=await fetch("/api/espn/players/"+encodeURIComponent(statsPlayer.id)+"/stats?season="+(nbaYear),{cache:"no-store"}),ad=await ar.json();
      if(requestId!==playerRequestId)return;
      if(ar.ok&&Array.isArray(ad.data)){const official=ad.data.find(row=>row&&typeof row.pts==="number")||ad.data[0]||null;if(official){seasonAverage=official;seasonAverageSource="ESPN season stats";}}
     }catch(_){}
@@ -983,7 +983,7 @@ renderPicks();
    const seasonPanel=el("ptSeasonAverage");
    if(seasonAverage){
     const averageItems=[["GP",seasonAverage.games_played],["PTS",seasonAverage.pts],["REB",seasonAverage.reb],["AST",seasonAverage.ast],["STL",seasonAverage.stl],["BLK",seasonAverage.blk]];
-    seasonPanel.innerHTML='<b>'+nbaYear+'–'+String(nbaYear+1).slice(-2)+' SEASON AVERAGES</b><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:7px">'+averageItems.filter(item=>item[1]!==null&&item[1]!==undefined).map(item=>'<span>'+item[0]+' <strong>'+Number(item[1]).toFixed(1)+'</strong></span>').join("")+'</div><small>Source: '+(seasonAverageSource==="game_log"?"calculated from "+seasonAverage.games_played+" returned completed game logs":"ESPN public player statistics · regular season")+'</small>';
+    seasonPanel.innerHTML='<b>'+nbaYear+'–'+String(nbaYear).slice(-2)+' SEASON AVERAGES</b><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:7px">'+averageItems.filter(item=>item[1]!==null&&item[1]!==undefined).map(item=>'<span>'+item[0]+' <strong>'+Number(item[1]).toFixed(1)+'</strong></span>').join("")+'</div><small>Source: '+(seasonAverageSource==="game_log"?"calculated from "+seasonAverage.games_played+" returned completed game logs":"ESPN public player statistics · regular season")+'</small>';
    }else{
     seasonPanel.textContent="Season averages are unavailable for this player/season. Recent averages below are calculated only from the completed game logs shown.";
    }
