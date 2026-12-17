@@ -152,7 +152,7 @@ http.createServer(async(req,res)=>{
     do{
       const params=new URLSearchParams({per_page:'100'});params.append('player_ids[]',id);params.append('seasons[]',String(season));
       if(cursor!==null)params.set('cursor',String(cursor));
-      const result=await bdl('/stats?'+params.toString());if(result.error)return send(res,result.status||502,result);
+      const result=await bdl('/nba/v1/stats?'+params.toString());if(result.error)return send(res,result.status||502,result);
       rows=rows.concat(Array.isArray(result.data)?result.data:[]);cursor=result.meta?.next_cursor??null;pages++;
     }while(cursor!==null&&pages<3);
     const ordered=rows.filter(row=>row.game?.date).sort((a,b)=>new Date(a.game.date)-new Date(b.game.date)),metrics={};
@@ -196,7 +196,7 @@ http.createServer(async(req,res)=>{
     const id=parts[3],season=Number(url.searchParams.get('season')||new Date().getUTCFullYear());
     if(!/^\d+$/.test(id))return send(res,400,{error:'invalid_player_id'});
     if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear())return send(res,400,{error:'invalid_season'});
-    const result=await bdl('/season_averages?season='+season+'&player_id='+id);
+    const result=await bdl('/nba/v1/season_averages?season='+season+'&player_id='+id);
     if(result.error)return send(res,result.status||502,result);
     const rows=Array.isArray(result.data)?result.data:[];
     const fields=['season','player_id','games_played','games_started','min','pts','reb','oreb','dreb','ast','stl','blk','turnover','pf','fgm','fga','fg_pct','fg3m','fg3a','fg3_pct','ftm','fta','ft_pct'];
