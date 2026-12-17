@@ -398,6 +398,47 @@ http.createServer(async(req,res)=>{
     const rows=Array.isArray(result.data)?result.data:[];
     return send(res,200,{data:rows.map(row=>({player:row.player?{id:row.player.id,first_name:row.player.first_name,last_name:row.player.last_name}:null,status:row.status||null,description:row.description||null,return_date:row.return_date||null})),meta:{count:rows.length,player_id:Number(id),source:'BALLDONTLIE player injuries'}});
   }
+  if(url.pathname.startsWith('/api/espn/players/')&&url.pathname.endsWith('/backtest')){
+    const parts=url.pathname.split('/'),id=parts[4];
+    const season=Number(url.searchParams.get('season')||((new Date().getUTCMonth()>=9?new Date().getUTCFullYear()+1:new Date().getUTCFullYear())));
+    if(!/^\\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
+    if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear()+1)return send(res,400,{error:'invalid_season'});
+    try{
+      const payload=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/gamelog?season='+season);
+      const categories=[...(Array.isArray(payload.categories)?payload.categories:[]),...(Array.isArray(payload.seasonTypes)?payload.seasonTypes.flatMap(type=>type.categories||[]):[])];
+      const events=payload.events&&typeof payload.events==='object'?payload.events:{},byId=new Map();
+      const numberFrom=value=>{if(value===null||value===undefined||value==='')return null;const match=String(value).match(/^-?\\d+(?:\\.\\d+)?/);return match?Number(match[0]):null;};
+      for(const category of categories){
+        const labels=(category.labels||payload.labels||[]).map(label=>String(label).toUpperCase());
+        for(const item of (category.events||[])){
+          const stats=Array.isArray(item.stats)?item.stats:[];
+          const values={};labels.forEach((label,index)=>values[label]=stats[index]??null);
+          const field=(...keys)=>{for(const key of keys){if(values[key]!==undefined)return numberFrom(values[key]);}return null;};
+          const eventId=String(item.eventId||item.id||'');
+          const meta=events[eventId]||Object.values(events).find(event=>event&&String(event.id||event.eventId||event.uid||'').split('/').pop()===eventId)||item.event||{};
+          const date=meta.gameDate||meta.date||meta.eventDate||meta.startDate||meta.startTime||meta.competitions?.[0]?.date||item.gameDate||item.date||item.eventDate||item.startDate||null;
+          const row={date,pts:field('PTS','POINTS'),reb:field('REB','REBOUNDS'),ast:field('AST','ASSISTS'),fg3m:field('3PM','FG3M')};
+          if(Object.values(row).some(value=>typeof value==='number'&&Number.isFinite(value)))byId.set(eventId||JSON.stringify(row),row);
+        }
+      }
+      let ordered=[...byId.values()];
+      const dated=ordered.filter(row=>row.date&&Number.isFinite(Date.parse(row.date)));
+      ordered=dated.length?ordered.sort((a,b)=>Date.parse(a.date||0)-Date.parse(b.date||0)):ordered.reverse();
+      const metrics={},fields=['pts','reb','ast','fg3m'];
+      for(const field of fields){
+        const samples=[];
+        for(let i=5;i<ordered.length;i++){
+          const prior=ordered.slice(i-5,i).map(row=>row[field]).filter(value=>typeof value==='number'&&Number.isFinite(value));
+          const actual=ordered[i][field];
+          if(prior.length<4||typeof actual!=='number'||!Number.isFinite(actual))continue;
+          samples.push({predicted:prior.reduce((sum,value)=>sum+value,0)/prior.length,actual});
+        }
+        const errors=samples.map(item=>item.predicted-item.actual),n=samples.length;
+        metrics[field]=n?{games:n,meanForecast:Number((samples.reduce((sum,item)=>sum+item.predicted,0)/n).toFixed(2)),meanActual:Number((samples.reduce((sum,item)=>sum+item.actual,0)/n).toFixed(2)),mae:Number((errors.reduce((sum,value)=>sum+Math.abs(value),0)/n).toFixed(2)),rmse:Number(Math.sqrt(errors.reduce((sum,value)=>sum+value*value,0)/n).toFixed(2)),bias:Number((errors.reduce((sum,value)=>sum+value,0)/n).toFixed(2))}:{games:0,meanForecast:null,meanActual:null,mae:null,rmse:null,bias:null};
+      }
+      return send(res,200,{data:metrics,meta:{season,player_id:Number(id),records:ordered.length,pagesFetched:1,backtestGames:Math.max(0,...fields.map(field=>metrics[field].games)),provider:'ESPN',unofficial:true,method:'Walk-forward baseline: average of the previous five completed ESPN game records; each forecast uses only earlier games.',limitations:'Historical one-step baseline test, not a live prediction or betting probability. ESPN public data coverage, minutes, role and opponent context are not modeled.'}});
+    }catch(error){return send(res,error.status||502,{error:'espn_backtest_unavailable',message:error.message||'ESPN game-log backtest is temporarily unavailable.'});}
+  }
   if(url.pathname.startsWith('/api/players/')&&url.pathname.endsWith('/backtest')){
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const parts=url.pathname.split('/'),id=parts[3],season=Number(url.searchParams.get('season')||new Date().getUTCFullYear());
