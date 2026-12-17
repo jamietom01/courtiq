@@ -915,10 +915,12 @@ renderPicks();
   el("ptSearchStatus").textContent="Loading player game log…";el("ptChart").innerHTML='<div class="ptEmpty">Loading provider game statistics…</div>';
   try{
    if(requestId!==playerRequestId)return;
-   if(!Object.keys(teamById).length){const tr=await fetch("/api/teams",{cache:"no-store"});if(tr.ok){const td=await tr.json();(td.data||[]).forEach(t=>teamById[String(t.id)]=t);}}
+   if(p.provider!=="ESPN"&&!Object.keys(teamById).length){const tr=await fetch("/api/teams",{cache:"no-store"});if(tr.ok){const td=await tr.json();(td.data||[]).forEach(t=>teamById[String(t.id)]=t);}}
    fillOpponentOptions();
-   const season=(new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1);
-   const r=await fetch("/api/players/"+encodeURIComponent(p.id)+"/games?season="+season,{cache:"no-store"}),d=await r.json();
+   const bdlSeason=(new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1);
+   const season=p.provider==="ESPN"?(new Date().getUTCMonth()>=9?new Date().getUTCFullYear()+1:new Date().getUTCFullYear()):bdlSeason;
+   const endpoint=p.provider==="ESPN"?"/api/espn/players/"+encodeURIComponent(p.id)+"/games?season="+season:"/api/players/"+encodeURIComponent(p.id)+"/games?season="+season;
+   const r=await fetch(endpoint,{cache:"no-store"}),d=await r.json();
    if(requestId!==playerRequestId)return;
    if(!r.ok)throw new Error(d.message||d.error||"Game logs unavailable.");
    let all=Array.isArray(d.data)?d.data:[];
@@ -929,7 +931,7 @@ renderPicks();
     all=all.concat(Array.isArray(nd.data)?nd.data:[]);cursor=nd.meta?.next_cursor||null;pages++;
    }
    currentRows=all.slice().sort((a,b)=>new Date(b.game?.date||0)-new Date(a.game?.date||0)).slice(0,20);
-   el("ptPlayerMeta").textContent=[p.position||"Position unavailable",p.team?.full_name||p.team?.abbreviation||"Team unavailable",currentRows.length+" recent provider games"].join(" · ");
+   el("ptPlayerMeta").textContent=[p.position||"Position unavailable",p.team?.full_name||p.team?.abbreviation||"Team unavailable",currentRows.length+" recent "+(p.provider==="ESPN"?"ESPN":"provider")+" games"].join(" · ");
    el("ptSearchStatus").textContent=currentRows.length?"Player loaded.":"No game logs returned for this player/season.";
    render();
   }catch(e){if(requestId!==playerRequestId)return;const msg=String(e.message||"Game logs unavailable."),auth=/401|unauthorized|provider_auth_failed/i.test(msg),plan=/403|plan_access_required/i.test(msg);el("ptSearchStatus").textContent=auth?"Player found · game statistics access denied by provider.":plan?"Player found · this statistics feed requires provider plan access.":msg;el("ptChart").innerHTML='<div class="ptEmpty">'+(auth?"Player search is working, but BALLDONTLIE Free does not include NBA game player stats. NBA ALL-STAR or GOAT is required for game logs; season averages require GOAT. Connect an eligible NBA subscription to load real stats. Until then, no player averages or hit rates can be calculated.":plan?"The provider account does not include this game-stat endpoint. Upgrade endpoint access or connect a provider that includes NBA game logs.":esc(msg))+'</div>';el("ptGameRows").innerHTML='<tr><td colspan="5" class="ptEmpty">'+(auth?"Game statistics unavailable · provider authorization required.":"No game log available.")+'</td></tr>';el("ptSampleCount").textContent="DATA UNAVAILABLE";}
@@ -942,10 +944,16 @@ renderPicks();
   try{
    let rows=searchCache.get(q);
    if(!rows){
-    const r=await fetch("/api/players?search="+encodeURIComponent(q),{cache:"no-store"}),d=await r.json();
+    let r=await fetch("/api/espn/players?search="+encodeURIComponent(q),{cache:"no-store"}),d=await r.json();
     if(requestId!==searchRequestId)return;
-    if(!r.ok)throw new Error(d.message||d.error||"Player search unavailable.");
-    rows=Array.isArray(d.data)?d.data:[];
+    if(r.ok&&Array.isArray(d.data)&&d.data.length){
+     rows=d.data.map(p=>({...p,provider:"ESPN"}));
+    }else{
+     r=await fetch("/api/players?search="+encodeURIComponent(q),{cache:"no-store"});d=await r.json();
+     if(requestId!==searchRequestId)return;
+     if(!r.ok)throw new Error(d.message||d.error||"Player search unavailable.");
+     rows=(Array.isArray(d.data)?d.data:[]).map(p=>({...p,provider:"BALLDONTLIE"}));
+    }
     searchCache.set(q,rows);
     if(searchCache.size>40)searchCache.delete(searchCache.keys().next().value);
    }
