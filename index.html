@@ -915,11 +915,12 @@ renderPicks();
   el("ptSearchStatus").textContent="Loading player game log…";el("ptChart").innerHTML='<div class="ptEmpty">Loading provider game statistics…</div>';
   try{
    if(requestId!==playerRequestId)return;
-   if(p.provider!=="ESPN"&&!Object.keys(teamById).length){const tr=await fetch("/api/teams",{cache:"no-store"});if(tr.ok){const td=await tr.json();(td.data||[]).forEach(t=>teamById[String(t.id)]=t);}}
+   if(p.provider==="BALLDONTLIE"&&!Object.keys(teamById).length){const tr=await fetch("/api/teams",{cache:"no-store"});if(tr.ok){const td=await tr.json();(td.data||[]).forEach(t=>teamById[String(t.id)]=t);}}
    fillOpponentOptions();
    const bdlSeason=(new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1);
-   const season=p.provider==="ESPN"?(new Date().getUTCMonth()>=9?new Date().getUTCFullYear()+1:new Date().getUTCFullYear()):bdlSeason;
-   const endpoint=p.provider==="ESPN"?"/api/espn/players/"+encodeURIComponent(p.id)+"/games?season="+season:"/api/players/"+encodeURIComponent(p.id)+"/games?season="+season;
+   const nbaYear=(new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1);
+   const season=p.provider==="NBA_STATS"?nbaYear+"-"+String(nbaYear+1).slice(-2):bdlSeason;
+   const endpoint=p.provider==="NBA_STATS"?"/api/nba/players/"+encodeURIComponent(p.id)+"/games?season="+season:"/api/players/"+encodeURIComponent(p.id)+"/games?season="+season;
    const r=await fetch(endpoint,{cache:"no-store"}),d=await r.json();
    if(requestId!==playerRequestId)return;
    if(!r.ok)throw new Error(d.message||d.error||"Game logs unavailable.");
@@ -944,10 +945,16 @@ renderPicks();
   try{
    let rows=searchCache.get(q);
    if(!rows){
-    const r=await fetch("/api/players?search="+encodeURIComponent(q),{cache:"no-store"}),d=await r.json();
+    let r=await fetch("/api/nba/players?search="+encodeURIComponent(q),{cache:"no-store"}),d=await r.json();
     if(requestId!==searchRequestId)return;
-    if(!r.ok)throw new Error(d.message||d.error||"Player search unavailable.");
-    rows=(Array.isArray(d.data)?d.data:[]).map(p=>({...p,provider:"BALLDONTLIE"}));
+    if(r.ok&&Array.isArray(d.data)&&d.data.length){
+     rows=d.data.map(p=>({...p,provider:"NBA_STATS"}));
+    }else{
+     r=await fetch("/api/players?search="+encodeURIComponent(q),{cache:"no-store"});d=await r.json();
+     if(requestId!==searchRequestId)return;
+     if(!r.ok)throw new Error(d.message||d.error||"Player search unavailable.");
+     rows=(Array.isArray(d.data)?d.data:[]).map(p=>({...p,provider:"BALLDONTLIE"}));
+    }
     searchCache.set(q,rows);
     if(searchCache.size>40)searchCache.delete(searchCache.keys().next().value);
    }
