@@ -386,7 +386,7 @@ async function liveLookup(kind,quiet=false){
    if((Date.parse(end+"T00:00:00Z")-Date.parse(start+"T00:00:00Z"))/86400000>6){out.textContent="Choose a range of seven days or fewer.";return;}
    url=selectedLeague==="nba"?"/api/games?start_date="+encodeURIComponent(start)+"&end_date="+encodeURIComponent(end):"/api/sports/"+selectedLeague+"/games?date="+encodeURIComponent(start)+"&end_date="+encodeURIComponent(end);
   }
-  const r=await fetch(url,{headers:{"Accept":"application/json"},cache:"no-store"}),d=await r.json();
+  const controller=new AbortController();const requestTimeout=setTimeout(()=>controller.abort(),15000);let r,d;try{r=await fetch(url,{headers:{"Accept":"application/json"},cache:"no-store",signal:controller.signal});d=await r.json();}finally{clearTimeout(requestTimeout);}
   if(kind==="games"&&(requestId!==gamesRequestId||activeDataView!=="games"))return;
   if(kind==="players"&&(viewRequestId!==directoryRequestId||activeDataView!=="players"))return;
   if(!r.ok){const msg=d.message||d.error||"Live data request failed.";if(kind==="games"){if(d.error==="plan_access_required"||d.error==="rate_limited"||d.error==="provider_auth_failed")gamesFeedBlocked=true;$("topStatus").innerHTML='<span class="dot"></span>'+(d.error==="plan_access_required"?"FEED ACCESS REQUIRED":d.error==="rate_limited"?"FEED RATE LIMITED":d.error==="provider_auth_failed"?"PROVIDER AUTH REQUIRED":"FEED ISSUE");$("gamesUpdated").textContent=(d.error==="rate_limited"?"Rate limited · ":d.error==="provider_auth_failed"?"Authorization · ":d.error==="plan_access_required"?"Access required · ":"Feed issue · ")+msg;}if(kind==="games"&&quiet){return;}out.textContent=msg;return;}
@@ -400,7 +400,7 @@ async function liveLookup(kind,quiet=false){
    renderGames();
    $("gamesUpdated").textContent=selectedLeague.toUpperCase()+" · Updated "+new Date().toLocaleTimeString();$("topStatus").innerHTML='<span class="dot"></span>'+selectedLeague.toUpperCase()+" FEED UPDATED · "+new Date().toLocaleTimeString();
   }
- }catch(e){if(kind==="games"&&(requestId!==gamesRequestId||activeDataView!=="games"))return;if(kind==="players"&&(viewRequestId!==directoryRequestId||activeDataView!=="players"))return;if(kind==="games"){$("topStatus").innerHTML='<span class="dot"></span>FEED CONNECTION FAILED';if(quiet){$("gamesUpdated").textContent="Refresh failed · will retry";return;}}out.textContent="Live lookup failed. Check your connection and try again.";}
+ }catch(e){if(kind==="games"&&(requestId!==gamesRequestId||activeDataView!=="games"))return;if(kind==="players"&&(viewRequestId!==directoryRequestId||activeDataView!=="players"))return;const timedOut=e?.name==="AbortError";if(kind==="games"){$("topStatus").innerHTML='<span class="dot"></span>'+(timedOut?"FEED TIMEOUT":"FEED CONNECTION FAILED");$("gamesUpdated").textContent=timedOut?"Request timed out after 15 seconds · retry manually":"Connection failed · retry manually";if(quiet)return;}out.textContent=timedOut?"The live-data request took too long (15 seconds). Try refreshing.":"Live lookup failed. Check your connection and try again.";}
 }
 let comparisonPlayers=[];
 async function addPlayerToComparison(player){if(comparisonPlayers.some(x=>String(x.id)===String(player.id))){alert("This player is already in the comparison.");return;}if(comparisonPlayers.length>=3){alert("Compare up to three players at a time.");return;}comparisonPlayers.push(player);await renderPlayerComparison();}
