@@ -215,6 +215,17 @@ button:disabled{opacity:.55;cursor:wait}
 .ptRecentTile.isPush{border-color:#c69c4d;background:#4b3c24;color:#ffdda0}
 .ptRecentTile.isMissing{opacity:.55}
 @media(max-width:600px){.ptPlainGrid{grid-template-columns:1fr}.ptPlainGrid>div{padding:9px}.ptPlainLead{font-size:14px}}
+.ptH2H{margin-top:12px;padding:13px;border:1px solid #354253;border-radius:14px;background:#111923}
+.ptH2HTop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px;font-size:10px;letter-spacing:.1em}
+.ptH2HTop b{color:#dce7f4}.ptH2HTop span{color:#71e3a1;font-size:10px;font-weight:800}
+.ptH2HRows{display:grid;gap:7px}
+.ptH2HRow{display:grid;grid-template-columns:1.3fr repeat(4,minmax(0,1fr));gap:6px;align-items:center}
+.ptH2HRow>div{min-width:0;padding:8px 5px;text-align:center;border:1px solid #344052;border-radius:9px;background:#202b39}
+.ptH2HRow>div:first-child{text-align:left;padding-left:9px}
+.ptH2HRow b{display:block;font-size:14px;color:#f2f6fa}.ptH2HRow small{display:block;font-size:9px;color:#a7b5c7;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptH2HHead{display:grid;grid-template-columns:1.3fr repeat(4,minmax(0,1fr));gap:6px;margin-bottom:5px}
+.ptH2HHead small{text-align:center;font-size:9px;color:#91a3b8;font-weight:850}
+@media(max-width:600px){.ptH2HRow>div{padding:7px 3px}.ptH2HRow b{font-size:12px}.ptH2HHead{gap:4px}.ptH2HRow{gap:4px}}
 .ptQuickStats small{font-size:10px;color:#9eacbf}
 @media(max-width:600px){
  #playerTerminal{grid-template-columns:1fr}
@@ -257,6 +268,7 @@ button:disabled{opacity:.55;cursor:wait}
   <div class="ptQuickStats" id="ptQuickStats"><div><small>AVERAGE</small><b>—</b></div><div><small>GAMES</small><b>—</b></div><div><small>MARKET</small><b>—</b></div></div><section class="ptPlainInsight" id="ptPlainInsight" aria-live="polite"><div class="ptPlainHead"><span>COURTIQ EXPLAINED</span><span class="ptPlainTag">PLAIN ENGLISH</span></div><div class="ptPlainLead" id="ptPlainLead">Choose a player to see what the recent numbers mean.</div><div class="ptPlainGrid"><div><small>RECENT DIRECTION</small><b id="ptTrendText">Waiting for game logs</b><span id="ptTrendNote">Compares newest games with earlier games in this sample.</span></div><div><small>YOUR LINE</small><b id="ptLineText">Waiting for a line</b><span id="ptLineNote">Shows how often the player finished above, below, or exactly on the line.</span></div><div><small>DATA QUALITY</small><b id="ptSampleText">No sample yet</b><span id="ptSampleNote">Small samples can swing sharply.</span></div></div><div class="ptPlainFoot">Historical results describe past games. They are not a guarantee or a prediction of the next game.</div></section>
   <div class="ptInjury" id="ptInjury" aria-live="polite">INJURY STATUS · NOT CHECKED</div>
   <div class="ptChart" id="ptChart"><div class="ptEmpty">Search for a player on the left. COURTIQ will show available game-by-game stats here.</div></div>
+  <section class="ptH2H" id="ptH2H"><div class="ptH2HTop"><b>HEAD-TO-HEAD</b><span id="ptH2HLabel">Waiting for opponent data</span></div><div id="ptH2HRows" class="ptH2HRows"><div class="ptEmpty">Select a player to compare recent meetings.</div></div></section>
   <div class="ptLog"><div class="ptTitle">GAME LOG</div><div class="tablebox"><table class="table"><thead><tr><th>Date</th><th>OPP</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody id="ptGameRows"><tr><td colspan="5" class="ptEmpty">No player selected.</td></tr></tbody></table></div></div>
  </section>
  <aside class="ptPanel">
@@ -724,6 +736,10 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   const games=visibleRows.map(x=>x.game||{});
   const opponentFor=g=>{const homeId=String(g.home_team_id??g.home_team?.id??""),awayId=String(g.visitor_team_id??g.visitor_team?.id??"");const oid=homeId===playerTeamId?awayId:awayId===playerTeamId?homeId:"";return homeId===playerTeamId?(g.visitor_team?.abbreviation||teamById[oid]?.abbreviation||""):awayId===playerTeamId?(g.home_team?.abbreviation||teamById[oid]?.abbreviation||""):"";};
   const latest=games.find(g=>opponentFor(g));
+  const h2hOpponent=latest?opponentFor(latest):"";
+  const h2hRows=h2hOpponent?currentRows.filter(row=>opponentFor(row.game||{})===h2hOpponent).slice(0,2):[];
+  el("ptH2HLabel").textContent=h2hOpponent?"VS "+h2hOpponent+" · LAST "+h2hRows.length+" MEETINGS":"NO MATCHUP DATA";
+  el("ptH2HRows").innerHTML=h2hRows.length?'<div class="ptH2HHead"><small>GAME</small><small>PTS</small><small>REB</small><small>AST</small><small>PRA</small></div>'+h2hRows.map(row=>{const game=row.game||{},v=k=>row[k]===null||row[k]===undefined||!Number.isFinite(Number(row[k]))?"—":fmt(row[k]),pra=statValue(row,"pra");return '<div class="ptH2HRow"><div><b>'+esc((game.date||"Game").slice(5,10))+'</b><small>vs '+esc(h2hOpponent)+'</small></div><div><b>'+v("pts")+'</b></div><div><b>'+v("reb")+'</b></div><div><b>'+v("ast")+'</b></div><div><b>'+(pra===null?"—":fmt(pra))+'</b></div></div>';}).join(""):'<div class="ptEmpty">No completed head-to-head games found in the loaded sample.</div>';
   el("ptOpponent").textContent=latest?opponentFor(latest):"—";
   const isHome=g=>String(g.home_team_id??g.home_team?.id??"")===playerTeamId||g.home_team?.abbreviation===playerTeam;
   const isAway=g=>String(g.visitor_team_id??g.visitor_team?.id??"")===playerTeamId||g.visitor_team?.abbreviation===playerTeam;
