@@ -738,7 +738,7 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
  el("ptWindow").querySelectorAll("[data-pt-window]").forEach(b=>b.onclick=()=>{windowSize=Number(b.dataset.ptWindow);el("ptWindow").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();});
  el("ptLine").addEventListener("input",render);\n el("ptTargetOpponent").addEventListener("change",updateMatchupProjection);\n renderPredictionLog();
  el("ptMarkets").querySelectorAll("[data-pt-stat]").forEach(b=>b.onclick=()=>{currentStat=b.dataset.ptStat;el("ptMarkets").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();});
- el("ptTargetOpponent").addEventListener("change",updateMatchupProjection);
+
  el("ptSaveForecast").addEventListener("click",()=>{
   const target=el("ptTargetOpponent").value,rows=currentRows.slice(0,windowSize),base=rows.map(x=>Number(x[currentStat])).filter(Number.isFinite);
   if(!currentPlayer||!base.length||el("ptLine").value===""){el("ptMatchupProjection").textContent="Select a player, load game logs, and enter a line before saving.";return;}
