@@ -244,6 +244,33 @@ button:disabled{opacity:.55;cursor:wait}
 #ptConsistency{display:none!important}
 #ptRunBacktest{display:none!important}
 #ptBacktestResult{display:none!important}
+
+/* RotoBot-inspired UX direction: clean, prop-first, original COURTIQ styling */
+.appQuickNav{display:flex;gap:8px;align-items:center;margin:0 0 18px;padding:5px;background:#111722;border:1px solid #293345;border-radius:15px;width:max-content;max-width:100%}
+.appQuickNav a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#aeb8c9;font-size:13px;font-weight:750;padding:9px 16px;border-radius:11px;white-space:nowrap}
+.appQuickNav a:hover,.appQuickNav a:focus-visible{background:#283449;color:#fff;outline:none}
+.appQuickNav a.quickActive{background:#e8edf8;color:#111722}
+.playerTerminal{gap:14px}
+.ptPanel{background:linear-gradient(155deg,#171e2a,#111722)!important;border:1px solid #2b3545!important;border-radius:20px!important;box-shadow:0 12px 30px rgba(0,0,0,.16)}
+.ptTitle{letter-spacing:.11em}
+.ptSearch{min-height:48px;border-radius:14px!important;background:#0d131e!important;border:1px solid #354158!important}
+.ptResult{border-radius:13px!important;border:1px solid #303b50!important;background:#1a2331!important;margin-top:7px}
+.ptResult:hover{border-color:#8ba4c9!important;background:#202c3d!important}
+.ptStat{border-radius:10px!important}
+.ptStat.active{background:#e8edf8!important;color:#111722!important;border-color:#e8edf8!important}
+.ptSpotlight{border-radius:17px!important;background:linear-gradient(120deg,#202c40,#182333)!important;border:1px solid #35445c!important}
+.ptRecentTiles>*,.ptQuickStats>div,.ptPlainGrid>div{border-radius:13px!important}
+.ptPlainInsight{border-radius:17px!important;border:1px solid #303b50!important;background:#141d2a!important}
+.ptChart,.ptH2H,.ptLog{border-radius:15px}
+#featureBoard{margin-top:4px}
+#featuredGame{border-radius:22px}
+#gamesPanel{border-radius:22px}
+@media(max-width:650px){
+ .appQuickNav{position:sticky;top:6px;z-index:20;width:100%;justify-content:space-around;margin-bottom:12px;box-shadow:0 8px 24px rgba(0,0,0,.22)}
+ .appQuickNav a{flex:1;padding:10px 6px;font-size:12px}
+ .playerTerminal{gap:10px}
+ .ptPanel{border-radius:17px!important}
+}
 </style>
 </head>
 <body><main class="wrap">
@@ -254,6 +281,9 @@ button:disabled{opacity:.55;cursor:wait}
 <button type="button" data-league="mlb">⚾ MLB</button>
 <button type="button" data-league="nhl">🏒 NHL</button>
 <button type="button" data-league="epl">⚽ Premier League</button>
+</nav>
+<nav class="appQuickNav" aria-label="Quick navigation">
+<a href="#featureBoard" class="quickActive">Today</a><a href="#ptSearch">Players</a><a href="#ptPlainInsight">Insights</a><a href="#gamesPanel">Games</a>
 </nav>
 <section class="playerTerminal" id="playerTerminal">
  <aside class="ptPanel">
