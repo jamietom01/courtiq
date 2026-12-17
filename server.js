@@ -145,7 +145,6 @@ http.createServer(async(req,res)=>{
       if(kind==='stats'||kind==='games'){
         const suffix=kind==='stats'?'stats':'gamelog';
         const data=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/'+suffix+'?season='+season+(kind==='stats'?'&seasontype=2':''));
-        console.info('[COURTIQ] ESPN payload shape',{kind,id,season,keys:Object.keys(data||{}),seasonTypes:Array.isArray(data?.seasonTypes)?data.seasonTypes.length:null,events:data?.events&&typeof data.events==='object'?Object.keys(data.events).length:null,categories:Array.isArray(data?.categories)?data.categories.length:null,firstSeasonType:data?.seasonTypes?.[0]?{keys:Object.keys(data.seasonTypes[0]),categories:data.seasonTypes[0].categories?.length||0}:null,firstCategory:data?.seasonTypes?.[0]?.categories?.[0]?{keys:Object.keys(data.seasonTypes[0].categories[0]),labels:data.seasonTypes[0].categories[0].labels||data.labels||[],eventCount:data.seasonTypes[0].categories[0].events?.length||0,firstEvent:data.seasonTypes[0].categories[0].events?.[0]||null}:null});
         let normalized=[];
         if(kind==='stats'){
           const categories=Array.isArray(data.categories)?data.categories:[];
@@ -164,32 +163,34 @@ http.createServer(async(req,res)=>{
         }else{
           const events=data.events&&typeof data.events==='object'?data.events:{};
           const seasonTypes=Array.isArray(data.seasonTypes)?data.seasonTypes:[];
+          const logCategories=Array.isArray(data.categories)&&data.categories.length?data.categories:seasonTypes.flatMap(type=>type.categories||[]);
           const numberFrom=value=>{if(value===null||value===undefined||value==='')return null;const match=String(value).match(/^-?\d+(?:\.\d+)?/);return match?Number(match[0]):null;};
-          const rows=[];
-          for(const seasonType of seasonTypes){
-            for(const category of (seasonType.categories||[])){
-              const labels=(category.labels||data.labels||[]).map(label=>String(label).toUpperCase());
-              for(const item of (category.events||[])){
-                const meta=events[String(item.eventId)]||{};
-                const raw=Array.isArray(item.stats)?item.stats:[];
-                const values={};labels.forEach((label,index)=>values[label]=raw[index]??null);
-                const three=String(values['3PT']||'').match(/^(\d+)/);
-                const field=(...keys)=>{for(const key of keys){if(values[key]!==undefined)return numberFrom(values[key]);}return null;};
-                const opponent=meta.opponent&&typeof meta.opponent==='object'?meta.opponent:{};
-                const date=meta.gameDate||meta.date||meta.eventDate||null;
-                rows.push({
-                  id:String(item.eventId||meta.id||''),
-                  min:field('MIN','MINUTES'),pts:field('PTS','POINTS'),reb:field('REB','REBOUNDS'),
-                  ast:field('AST','ASSISTS'),stl:field('STL','STEALS'),blk:field('BLK','BLOCKS'),
-                  fg3m:three?Number(three[1]):field('3PM','FG3M'),
-                  turnover:field('TO','TOV','TURNOVERS'),
-                  game:{date,opponent_abbreviation:opponent.abbreviation||meta.opponentAbbreviation||meta.opponentDisplayName||null,
-                    opponent:{id:opponent.id||null,abbreviation:opponent.abbreviation||null},
-                    gameResult:meta.gameResult||meta.result||null,homeAway:String(meta.homeAway||meta.home_away||'').toLowerCase()}
-                });
-              }
+          const rowsById=new Map();
+          for(const category of logCategories){
+            const labels=(category.labels||data.labels||[]).map(label=>String(label).toUpperCase());
+            for(const item of (category.events||[])){
+              const meta=events[String(item.eventId)]||{};
+              const raw=Array.isArray(item.stats)?item.stats:[];
+              const values={};labels.forEach((label,index)=>values[label]=raw[index]??null);
+              const three=String(values['3PT']||'').match(/^(\d+)/);
+              const field=(...keys)=>{for(const key of keys){if(values[key]!==undefined)return numberFrom(values[key]);}return null;};
+              const opponent=meta.opponent&&typeof meta.opponent==='object'?meta.opponent:{};
+              const date=meta.gameDate||meta.date||meta.eventDate||null;
+              const row={
+                id:String(item.eventId||meta.id||''),
+                min:field('MIN','MINUTES'),pts:field('PTS','POINTS'),reb:field('REB','REBOUNDS'),
+                ast:field('AST','ASSISTS'),stl:field('STL','STEALS'),blk:field('BLK','BLOCKS'),
+                fg3m:three?Number(three[1]):field('3PM','FG3M'),
+                turnover:field('TO','TOV','TURNOVERS'),
+                game:{date,opponent_abbreviation:opponent.abbreviation||meta.opponentAbbreviation||meta.opponentDisplayName||null,
+                  opponent:{id:opponent.id||null,abbreviation:opponent.abbreviation||null},
+                  gameResult:meta.gameResult||meta.result||null,homeAway:String(meta.homeAway||meta.home_away||'').toLowerCase()}
+              };
+              const key=row.id||String(date||'')+'|'+String(row.pts)+'|'+String(row.reb)+'|'+String(row.ast);
+              if(!rowsById.has(key))rowsById.set(key,row);
             }
           }
+          const rows=[...rowsById.values()];
           normalized=rows.filter(row=>row.game.date&&['pts','reb','ast','stl','blk','fg3m','turnover'].some(key=>typeof row[key]==='number')).sort((x,y)=>new Date(y.game.date)-new Date(x.game.date));
         }
         return send(res,200,{data:normalized,meta:{provider:'ESPN',source:'ESPN public athlete '+suffix,player_id:id,season,unofficial:true,count:normalized.length}});
