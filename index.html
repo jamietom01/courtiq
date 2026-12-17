@@ -661,7 +661,7 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
 (function(){
  const el=id=>document.getElementById(id);
  if(!el("ptSearch"))return;
- let currentRows=[],currentStat="pts",currentPlayer=null,searchTimer=null,windowSize=5,teamById={},playerRequestId=0,searchRequestId=0;
+ let currentRows=[],currentStat="pts",currentPlayer=null,searchTimer=null,windowSize=5,teamById={},playerRequestId=0,searchRequestId=0,searchCache=new Map();
  const labels={pts:"Points",reb:"Rebounds",ast:"Assists",fg3m:"3-pointers",stl:"Steals",blk:"Blocks"};
  const fmt=v=>v===null||v===undefined||v===""?"—":Number.isFinite(Number(v))?Number(v).toFixed(1).replace(/\\.0$/,""):String(v);
  function render(){
@@ -797,16 +797,22 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   if(q.length<2){out.innerHTML="";el("ptSearchStatus").textContent="Enter at least two letters.";return;}
   el("ptSearchStatus").textContent="Searching players…";
   try{
-   const r=await fetch("/api/players?search="+encodeURIComponent(q),{cache:"no-store"}),d=await r.json();
+   let rows=searchCache.get(q);
+   if(!rows){
+    const r=await fetch("/api/players?search="+encodeURIComponent(q),{cache:"no-store"}),d=await r.json();
+    if(requestId!==searchRequestId)return;
+    if(!r.ok)throw new Error(d.message||d.error||"Player search unavailable.");
+    rows=Array.isArray(d.data)?d.data:[];
+    searchCache.set(q,rows);
+    if(searchCache.size>40)searchCache.delete(searchCache.keys().next().value);
+   }
    if(requestId!==searchRequestId)return;
-   if(!r.ok)throw new Error(d.message||d.error||"Player search unavailable.");
-   const rows=Array.isArray(d.data)?d.data:[];
    out.innerHTML=rows.map(p=>'<button class="ptResult" data-pt-player="'+esc(p.id)+'"><b>'+esc([p.first_name,p.last_name].filter(Boolean).join(" "))+'</b><small>'+esc(p.team?.full_name||p.team?.abbreviation||"Team unavailable")+' · '+esc(p.position||"Position unavailable")+'</small></button>').join("")||'<div class="ptEmpty">No matching players found.</div>';
    el("ptSearchStatus").textContent=rows.length+" players found.";
    out.querySelectorAll("[data-pt-player]").forEach(b=>b.onclick=()=>{const p=rows.find(x=>String(x.id)===b.dataset.ptPlayer);if(p)choose(p);});
   }catch(e){if(requestId===searchRequestId){el("ptSearchStatus").textContent=e.message;out.innerHTML='<div class="ptEmpty">Live player search unavailable. Check provider access.</div>';}}
  }
- el("ptSearch").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(search,300);});
+ el("ptSearch").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(search,500);});
  /* Populate the research terminal on first visit instead of presenting an empty card. */
  el("ptSearch").value="Nikola Jokic";
  const initialSearch=searchRequestId+1;search().then(()=>{if(initialSearch!==searchRequestId||el("ptSearch").value.trim()!=="Nikola Jokic")return;const first=el("ptSearchResults").querySelector("[data-pt-player]");if(first)first.click();});
