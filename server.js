@@ -95,6 +95,31 @@ http.createServer(async(req,res)=>{
     const rows=Array.isArray(result.data)?result.data:[];
     return send(res,200,{data:rows.map(row=>({player:row.player?{id:row.player.id,first_name:row.player.first_name,last_name:row.player.last_name}:null,status:row.status||null,description:row.description||null,return_date:row.return_date||null})),meta:{count:rows.length,player_id:Number(id),source:'BALLDONTLIE player injuries'}});
   }
+  if(url.pathname.startsWith('/api/players/')&&url.pathname.endsWith('/backtest')){
+    if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
+    const parts=url.pathname.split('/'),id=parts[3],season=Number(url.searchParams.get('season')||new Date().getUTCFullYear());
+    if(!/^\\d+$/.test(id))return send(res,400,{error:'invalid_player_id'});
+    if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear())return send(res,400,{error:'invalid_season'});
+    const fields=['pts','reb','ast','fg3m'];let cursor=null,rows=[],pages=0;
+    do{
+      const params=new URLSearchParams({per_page:'100'});params.append('player_ids[]',id);params.append('seasons[]',String(season));
+      if(cursor!==null)params.set('cursor',String(cursor));
+      const result=await bdl('/stats?'+params.toString());if(result.error)return send(res,result.status||502,result);
+      rows=rows.concat(Array.isArray(result.data)?result.data:[]);cursor=result.meta?.next_cursor??null;pages++;
+    }while(cursor!==null&&pages<3);
+    const ordered=rows.filter(row=>row.game?.date).sort((a,b)=>new Date(a.game.date)-new Date(b.game.date)),metrics={};
+    for(const field of fields){
+      const samples=[];
+      for(let i=5;i<ordered.length;i++){
+        const prior=ordered.slice(i-5,i).map(row=>row[field]).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value))).map(Number),actual=ordered[i][field];
+        if(prior.length<4||actual===null||actual===undefined||!Number.isFinite(Number(actual)))continue;
+        samples.push({predicted:prior.reduce((sum,value)=>sum+value,0)/prior.length,actual:Number(actual)});
+      }
+      const errors=samples.map(item=>item.predicted-item.actual),n=samples.length;
+      metrics[field]=n?{games:n,meanForecast:Number((samples.reduce((sum,item)=>sum+item.predicted,0)/n).toFixed(2)),meanActual:Number((samples.reduce((sum,item)=>sum+item.actual,0)/n).toFixed(2)),mae:Number((errors.reduce((sum,value)=>sum+Math.abs(value),0)/n).toFixed(2)),rmse:Number(Math.sqrt(errors.reduce((sum,value)=>sum+value*value,0)/n).toFixed(2)),bias:Number((errors.reduce((sum,value)=>sum+value,0)/n).toFixed(2))}:{games:0,meanForecast:null,meanActual:null,mae:null,rmse:null,bias:null};
+    }
+    return send(res,200,{data:metrics,meta:{season,player_id:Number(id),records:ordered.length,pagesFetched:pages,backtestGames:Math.max(0,...fields.map(field=>metrics[field].games)),method:'Walk-forward baseline: average of the previous five completed provider game records; each forecast uses only earlier games.',limitations:'Historical one-step baseline test, not a live prediction or betting probability. Provider coverage, minutes, role and opponent context are not modeled.'}});
+  }
   if(url.pathname.startsWith('/api/players/')&&url.pathname.endsWith('/games')){
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const parts=url.pathname.split('/');
