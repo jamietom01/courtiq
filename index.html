@@ -271,6 +271,41 @@ button:disabled{opacity:.55;cursor:wait}
  .playerTerminal{gap:10px}
  .ptPanel{border-radius:17px!important}
 }
+
+/* COURTIQ editorial sports-intelligence redesign — inspired by modern fantasy analytics UX, not a copy of RotoBot */
+:root{--bg:#090b13;--panel:#111522;--panel2:#171c2b;--line:#293149;--text:#f5f6ff;--muted:#9ba4ba;--lime:#c6a7ff;--green:#56dfaa;--red:#ff7c91;--amber:#f5c56b}
+body{background:radial-gradient(ellipse at 75% -12%,rgba(117,78,190,.28),transparent 38%),radial-gradient(ellipse at 0% 24%,rgba(43,90,150,.15),transparent 34%),#090b13}
+.wrap{max-width:1420px;padding:20px 24px 58px}
+.brand{letter-spacing:.16em}.mark{background:linear-gradient(145deg,#d8c4ff,#9d7de8);color:#151021;box-shadow:0 5px 22px #9d7de833}
+.status{background:#141a29;border-color:#303952}
+#leagueNav{border:1px solid #293149;border-radius:16px;background:#101522;padding:7px;gap:6px}
+#leagueNav button{border-radius:11px;padding:10px 16px}
+#leagueNav button.active{background:linear-gradient(120deg,#d8c4ff,#b7a0f4);color:#171123;box-shadow:0 4px 18px #a98bff24}
+.appQuickNav{display:flex;gap:8px;overflow-x:auto;padding:4px 0 18px;scrollbar-width:none}
+.appQuickNav a{white-space:nowrap;text-decoration:none;color:#aeb7cd;border:1px solid #293149;border-radius:24px;padding:8px 15px;font-size:12px;font-weight:750;background:#111624}
+.appQuickNav a.quickActive,.appQuickNav a:hover{background:#e6dcff;color:#171123;border-color:#e6dcff}
+.playerTerminal{display:grid;grid-template-columns:minmax(220px,.82fr) minmax(420px,1.8fr) minmax(220px,.82fr);gap:14px;margin:0 0 18px;align-items:start}
+.ptPanel{background:linear-gradient(155deg,#171d2c,#101522)!important;border:1px solid #303a54!important;border-radius:19px!important;box-shadow:0 14px 34px #0005!important;padding:17px!important;min-width:0}
+.ptChartPanel{background:linear-gradient(155deg,#171c2b,#101522)!important}
+.ptTitle,.ptTop .ptTitle{color:#c9b8ff!important;letter-spacing:.13em}
+.ptSearch{background:#0b101b!important;border:1px solid #38435e!important;border-radius:12px!important}
+.ptStat{background:#20283b!important;border-color:#36415d!important;color:#bdc7dc!important}
+.ptStat.active{background:#d7c5ff!important;color:#1b1427!important;border-color:#d7c5ff!important}
+.ptSpotlight{background:radial-gradient(ellipse at 90% 0%,#5b4385 0,transparent 52%),linear-gradient(120deg,#24223a,#171d2c)!important;border:1px solid #4b416b!important;border-radius:16px!important}
+.ptSpotlightValue{color:#f4edff!important}
+.ptRecentTiles>div,.ptQuickStats>div,.ptPlainGrid>div{background:#101625!important;border:1px solid #2b354c!important;border-radius:13px!important}
+.ptPlainInsight,.ptH2H,.ptLog{border-color:#2b354c!important}
+.ptPlainHead{color:#c9b8ff!important}
+.ptAvatar{background:linear-gradient(145deg,#d6c3ff,#8062c6)!important;color:#171123!important}
+#gamesPanel,.card{background:linear-gradient(155deg,#171d2b,#101521)!important;border-color:#2c354b!important}
+#featuredGame{background:radial-gradient(ellipse at 80% 0%,#574079,transparent 50%),linear-gradient(120deg,#1c2232,#151b29)!important;border:1px solid #3c3c59!important;border-radius:20px!important}
+.scoreCard{background:linear-gradient(145deg,#1a2232,#111724)!important;border-color:#303b53!important;border-radius:17px!important}
+.scoreStatus.isLive{background:#3b202b!important;color:#ff9aa9!important}
+button.primary{background:linear-gradient(120deg,#e1d4ff,#bda6f5)!important;color:#1b1528!important;border-color:#cbb8ff!important}
+.tag,.chip{background:#27243a!important;border-color:#40395b!important;color:#d8c8ff!important}
+.notice{border-radius:13px}
+@media(max-width:1050px){.playerTerminal{grid-template-columns:minmax(200px,.8fr) minmax(0,1.7fr)}.playerTerminal>.ptPanel:last-child{grid-column:1/-1}}
+@media(max-width:700px){.wrap{padding:13px 11px 38px}.playerTerminal{grid-template-columns:1fr;gap:10px}.playerTerminal>.ptPanel:last-child{grid-column:auto}.ptPanel{padding:14px!important}#leagueNav{overflow-x:auto;flex-wrap:nowrap}#leagueNav button{white-space:nowrap;padding:9px 12px}.appQuickNav{padding-bottom:13px}}
 </style>
 </head>
 <body><main class="wrap">
