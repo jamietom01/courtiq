@@ -172,6 +172,46 @@ button:disabled{opacity:.55;cursor:wait}
 .ptLog .table{min-width:420px}
 .ptStatus{font-size:11px;color:#aeb9ca;min-height:18px}
 @media(max-width:900px){.playerTerminal{grid-template-columns:1fr 1fr}.ptChartPanel{grid-column:span 2}}
+/* Player-first, scan-friendly research layout */
+#playerTerminal{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+#playerTerminal>.ptPanel:first-child{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:16px}
+#playerTerminal>.ptPanel:first-child .ptTop{grid-column:1/-1;margin-bottom:4px}
+#playerTerminal>.ptPanel:first-child .ptSearch{grid-column:1;max-width:none}
+#playerTerminal>.ptPanel:first-child .ptStatus{grid-column:1}
+#playerTerminal>.ptPanel:first-child .ptResults{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));max-height:150px}
+#playerTerminal>.ptPanel:first-child .ptLog{grid-column:2;grid-row:2/5;margin:0;min-width:230px}
+#playerTerminal>.ptChartPanel{grid-column:1/-1}
+#playerTerminal>.ptPanel:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+#playerTerminal>.ptPanel:last-child>.ptTitle:first-child{grid-column:1/-1}
+#playerTerminal>.ptPanel:last-child>.ptLineControl{grid-column:1/-1;margin:0!important}
+#playerTerminal>.ptPanel:last-child>.ptHit,#playerTerminal>.ptPanel:last-child>#ptHitDetail,#playerTerminal>.ptPanel:last-child>.ptMini{grid-column:span 1}
+.ptSpotlight{margin:14px 0 4px;padding:16px;border:1px solid #354354;border-radius:16px;background:linear-gradient(115deg,#182332,#111923 68%,#173b2b);display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.ptSpotlightLabel{font-size:10px;font-weight:850;letter-spacing:.13em;color:#aab9c9}
+.ptSpotlightValue{font-size:clamp(42px,8vw,64px);line-height:1;font-weight:950;letter-spacing:-.06em;color:#f4f7fb;margin-top:5px}
+.ptSpotlightValue small{font-size:.38em;letter-spacing:0;color:#c5d2df}
+.ptSpotlightNote{font-size:12px;color:#c0ccda;margin-top:7px}
+.ptSpotlightSide{text-align:right}
+.ptSpotlightSide b{display:block;color:#6ee6a0;font-size:22px}
+.ptRecentTiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-top:12px}
+.ptRecentTile{background:#202b39;border:1px solid #3b4858;border-radius:10px;padding:10px 5px;text-align:center;min-width:0}
+.ptRecentTile.isOver{background:linear-gradient(150deg,#39d889,#1b9f68);border-color:#4de6a0;color:#082819}
+.ptRecentTile.isUnder{background:#252e3a}
+.ptRecentTile b{display:block;font-size:20px;font-weight:900}
+.ptRecentTile small{display:block;font-size:10px;opacity:.8;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptQuickStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.ptQuickStats>div{padding:10px;border:1px solid #303c4d;border-radius:11px;background:#111923}
+.ptQuickStats b{display:block;font-size:20px}
+.ptQuickStats small{font-size:10px;color:#9eacbf}
+@media(max-width:600px){
+ #playerTerminal{grid-template-columns:1fr}
+ #playerTerminal>.ptPanel:first-child{grid-column:1;grid-template-columns:1fr}
+ #playerTerminal>.ptPanel:first-child .ptLog{grid-column:1;grid-row:auto;min-width:0;margin-top:8px}
+ #playerTerminal>.ptChartPanel,#playerTerminal>.ptPanel:last-child{grid-column:1}
+ #playerTerminal>.ptPanel:last-child{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ptRecentTiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ptSpotlight{padding:13px}
+ .ptSpotlightValue{font-size:48px}
+}
 @media(max-width:600px){.playerTerminal{grid-template-columns:1fr}.ptChartPanel{grid-column:auto}.ptPanel{padding:13px}.ptName{font-size:18px}}
 </style>
 </head>
@@ -195,6 +235,12 @@ button:disabled{opacity:.55;cursor:wait}
  <section class="ptPanel ptChartPanel">
   <div class="ptTop"><span class="ptTitle">RECENT GAME LOG</span><div class="ptStatChips" id="ptWindow"><button class="ptStat active" data-pt-window="5">L5</button><button class="ptStat" data-pt-window="10">L10</button><button class="ptStat" data-pt-window="20">L20</button><span class="tag" id="ptSampleCount">NO PLAYER SELECTED</span></div></div>
   <div class="ptProfile"><div class="ptAvatar" id="ptAvatar">CQ</div><div class="ptTeamLogo" id="ptTeamLogo" aria-label="Team logo"></div><div><div class="ptName" id="ptPlayerName">Find a player</div><div class="ptMeta" id="ptPlayerMeta">Player trends will appear here</div></div></div>
+  <div class="ptSpotlight" id="ptSpotlight">
+   <div><div class="ptSpotlightLabel" id="ptSpotlightLabel">PLAYER STAT SNAPSHOT</div><div class="ptSpotlightValue" id="ptSpotlightValue">— <small>PTS</small></div><div class="ptSpotlightNote" id="ptSpotlightNote">Select a player to see recent performance.</div></div>
+   <div class="ptSpotlightSide"><b id="ptSpotlightHit">—</b><span class="ptSpotlightLabel">ABOVE LINE</span></div>
+  </div>
+  <div class="ptRecentTiles" id="ptRecentTiles"><div class="ptEmpty">Recent game results appear here.</div></div>
+  <div class="ptQuickStats" id="ptQuickStats"><div><small>AVERAGE</small><b>—</b></div><div><small>GAMES</small><b>—</b></div><div><small>MARKET</small><b>—</b></div></div>
   <div class="ptInjury" id="ptInjury" aria-live="polite">INJURY STATUS · NOT CHECKED</div>
   <div class="ptChart" id="ptChart"><div class="ptEmpty">Search for a player on the left. COURTIQ will show available game-by-game stats here.</div></div>
   <div class="ptLog"><div class="ptTitle">GAME LOG</div><div class="tablebox"><table class="table"><thead><tr><th>Date</th><th>OPP</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody id="ptGameRows"><tr><td colspan="5" class="ptEmpty">No player selected.</td></tr></tbody></table></div></div>
@@ -628,6 +674,14 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   const decisions=validLine?vals.length-pushes:0;
   const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
   el("ptSampleCount").textContent=vals.length+" GAMES";
+  const playerLabel=[currentPlayer?.first_name,currentPlayer?.last_name].filter(Boolean).join(" ")||"Selected player";
+  el("ptSpotlightLabel").textContent=playerLabel.toUpperCase()+" · LAST "+Math.min(windowSize,vals.length)+" GAMES";
+  el("ptSpotlightValue").innerHTML=(avg===null?"—":fmt(avg))+' <small>'+esc(labels[currentStat].toUpperCase())+'</small>';
+  el("ptSpotlightNote").textContent=validLine?"Line "+fmt(line)+" · "+hits+" over · "+(decisions-hits)+" under"+(pushes?" · "+pushes+" push":"")+" · historical sample only.":"Enter a line to compare recent results.";
+  el("ptSpotlightHit").textContent=validLine&&decisions?hits+"/"+decisions:"—";
+  const recent=currentRows.slice(0,6);
+  el("ptRecentTiles").innerHTML=recent.length?recent.map((row,index)=>{const v=row[currentStat],ok=v!==null&&v!==undefined&&Number.isFinite(Number(v)),n=ok?Number(v):null;return '<div class="ptRecentTile '+(validLine&&ok&&n>line?'isOver':'')+'"><b>'+(ok?fmt(n):"—")+'</b><small>'+(row.game?.date||"Game").slice(5,10)+'</small></div>';}).join(""):'<div class="ptEmpty">No recent game results available.</div>';
+  el("ptQuickStats").innerHTML='<div><small>AVERAGE · L'+windowSize+'</small><b>'+(avg===null?"—":fmt(avg))+'</b></div><div><small>VALID GAMES</small><b>'+vals.length+'</b></div><div><small>MARKET</small><b>'+esc(labels[currentStat])+'</b></div>';
   el("ptHitRate").textContent=validLine&&decisions>0?(hits+"/"+decisions+" · "+(hits/decisions*100).toFixed(0)+"%"):"—";
   const sampleNote=vals.length<5?" · VERY SMALL SAMPLE":vals.length<10?" · LIMITED SAMPLE":vals.length<15?" · MODERATE SAMPLE":" · LARGER SAMPLE";
   el("ptHitDetail").textContent=validLine&&vals.length?("Over "+line+" "+labels[currentStat]+" · "+hits+" over · "+(decisions-hits)+" under"+(pushes?" · "+pushes+" push"+(pushes===1?"":"es"):"")+" · "+decisions+" decisions"+sampleNote+". Historical results only; not a prediction."):"Enter a line to calculate historical results.";
