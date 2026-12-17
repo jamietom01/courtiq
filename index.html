@@ -136,7 +136,42 @@ button:disabled{opacity:.55;cursor:wait}
  .profileHero{gap:12px;padding:15px}
  .profileName{font-size:22px}
 }
-.rosterMeta{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;padding:10px 12px;margin:10px 0;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}.rosterMeta b{white-space:nowrap;color:var(--lime)}#teamRosterRows tr[role=button]{cursor:pointer}#teamRosterRows tr[role=button]:hover{background:var(--panel2)}#teamRosterRows tr[role=button]:focus-visible{outline:2px solid var(--lime);outline-offset:-2px}.rosterFilters{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(130px,1fr);gap:9px;margin:10px 0}.rosterFilters input,.rosterFilters select{width:100%;min-width:0}@media(max-width:520px){.rosterFilters{grid-template-columns:1fr}}.rosterPositionChips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}.rosterPositionChips .chip{font-size:11px;padding:5px 8px}.rosterEmpty td{text-align:center;padding:18px!important;color:var(--muted)}.playerTools{align-items:center;flex-wrap:wrap;gap:8px}.playerTools label{font-size:12px}.playerTools select{min-width:110px;max-width:145px}.playerTools button{flex:1 1 auto}@media(max-width:520px){.playerTools select{flex:1 1 100%;max-width:none}.playerTools button{min-width:0}}.detailTeamMark .teamMark{width:68px;height:68px;margin:0 auto;border-radius:18px;background:#202b3b;display:grid;place-items:center}.detailTeamMark .teamLogo{width:52px;height:52px;object-fit:contain}.detailTeamMark .teamFallback{font-size:18px;font-weight:900}@media(max-width:520px){.detailTeamMark .teamMark{width:54px;height:54px;border-radius:15px}.detailTeamMark .teamLogo{width:42px;height:42px}}.detailFacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}.detailFacts>div{min-width:0;border:1px solid #293647;border-radius:12px;background:#151d28;padding:11px 12px}.detailFacts span{display:block;color:#91a0b4;font-size:9px;font-weight:850;letter-spacing:.1em;margin-bottom:6px}.detailFacts b{display:block;font-size:12px;line-height:1.4;overflow-wrap:anywhere;color:#e0e8f3}@media(max-width:520px){.detailFacts{grid-template-columns:1fr 1fr}.detailFacts>div:first-child{grid-column:1/-1}} .playerTools{flex-wrap:wrap}.profileStats .summary{grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}</style>
+.rosterMeta{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;padding:10px 12px;margin:10px 0;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}.rosterMeta b{white-space:nowrap;color:var(--lime)}#teamRosterRows tr[role=button]{cursor:pointer}#teamRosterRows tr[role=button]:hover{background:var(--panel2)}#teamRosterRows tr[role=button]:focus-visible{outline:2px solid var(--lime);outline-offset:-2px}.rosterFilters{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(130px,1fr);gap:9px;margin:10px 0}.rosterFilters input,.rosterFilters select{width:100%;min-width:0}@media(max-width:520px){.rosterFilters{grid-template-columns:1fr}}.rosterPositionChips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}.rosterPositionChips .chip{font-size:11px;padding:5px 8px}.rosterEmpty td{text-align:center;padding:18px!important;color:var(--muted)}.playerTools{align-items:center;flex-wrap:wrap;gap:8px}.playerTools label{font-size:12px}.playerTools select{min-width:110px;max-width:145px}.playerTools button{flex:1 1 auto}@media(max-width:520px){.playerTools select{flex:1 1 100%;max-width:none}.playerTools button{min-width:0}}.detailTeamMark .teamMark{width:68px;height:68px;margin:0 auto;border-radius:18px;background:#202b3b;display:grid;place-items:center}.detailTeamMark .teamLogo{width:52px;height:52px;object-fit:contain}.detailTeamMark .teamFallback{font-size:18px;font-weight:900}@media(max-width:520px){.detailTeamMark .teamMark{width:54px;height:54px;border-radius:15px}.detailTeamMark .teamLogo{width:42px;height:42px}}.detailFacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}.detailFacts>div{min-width:0;border:1px solid #293647;border-radius:12px;background:#151d28;padding:11px 12px}.detailFacts span{display:block;color:#91a0b4;font-size:9px;font-weight:850;letter-spacing:.1em;margin-bottom:6px}.detailFacts b{display:block;font-size:12px;line-height:1.4;overflow-wrap:anywhere;color:#e0e8f3}@media(max-width:520px){.detailFacts{grid-template-columns:1fr 1fr}.detailFacts>div:first-child{grid-column:1/-1}} .playerTools{flex-wrap:wrap}.profileStats .summary{grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}
+/* Player-first research terminal */
+.playerTerminal{display:grid;grid-template-columns:minmax(220px,260px) minmax(0,1fr) minmax(230px,280px);gap:14px;margin:16px 0}
+.ptPanel{background:linear-gradient(155deg,#171d29,#111722);border:1px solid #2b3444;border-radius:18px;padding:16px;min-width:0}
+.ptTop{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.ptTitle{font-size:11px;letter-spacing:.13em;color:#aab4c7;font-weight:800}
+.ptSearch{width:100%;min-width:0;margin:8px 0}
+.ptResults{display:grid;gap:6px;max-height:300px;overflow:auto}
+.ptResult{width:100%;text-align:left;padding:10px 12px;border-radius:10px;background:#1a2331;border:1px solid #303b4d}
+.ptResult small{display:block;color:#9ca9bc;font-size:11px}
+.ptStatChips{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.ptStat{padding:7px 10px;border-radius:20px;font-size:11px}
+.ptStat.active{background:#e9edf6;color:#121722;border-color:#e9edf6}
+.ptProfile{display:flex;align-items:center;gap:12px;min-height:62px}
+.ptAvatar{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#28354a;color:#e6ecf8;font-size:17px;font-weight:900}
+.ptName{font-size:20px;font-weight:850;letter-spacing:-.03em}
+.ptMeta{font-size:12px;color:#9ca9bc}
+.ptChart{display:grid;gap:9px;margin-top:14px}
+.ptBarRow{display:grid;grid-template-columns:62px minmax(40px,1fr) 34px;gap:9px;align-items:center;font-size:11px}
+.ptBarTrack{height:23px;border-radius:7px;background:#273243;overflow:hidden;position:relative}
+.ptBarFill{height:100%;border-radius:7px;background:#58a77b}
+.ptBarFill.miss{background:#b75e62}
+.ptBarTrack:after{content:"";position:absolute;top:0;bottom:0;left:var(--line-position,50%);width:2px;background:#f0a15f}
+.ptHit{font-size:29px;font-weight:900;color:#67d99a}
+.ptLineControl{display:flex;align-items:center;gap:8px}
+.ptLineControl input{width:100%;min-width:0}
+.ptMini{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.ptMini>div{background:#0e1520;border:1px solid #293446;border-radius:11px;padding:10px}
+.ptMini b{display:block;font-size:20px}
+.ptEmpty{padding:22px 12px;text-align:center;color:#aab4c7;font-size:13px}
+.ptLog{margin-top:14px}
+.ptLog .table{min-width:420px}
+.ptStatus{font-size:11px;color:#aeb9ca;min-height:18px}
+@media(max-width:900px){.playerTerminal{grid-template-columns:1fr 1fr}.ptChartPanel{grid-column:span 2}}
+@media(max-width:600px){.playerTerminal{grid-template-columns:1fr}.ptChartPanel{grid-column:auto}.ptPanel{padding:13px}.ptName{font-size:18px}}
+</style>
 </head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="mark">C</div><div>COURTIQ<small>ALL-SPORTS INTELLIGENCE</small></div></div><div class="status" id="topStatus"><span class="dot"></span>CHECKING LIVE FEED…</div></header>
@@ -147,7 +182,30 @@ button:disabled{opacity:.55;cursor:wait}
 <button type="button" data-league="nhl">🏒 NHL</button>
 <button type="button" data-league="epl">⚽ Premier League</button>
 </nav>
-<section id="featureBoard">
+<section class="playerTerminal" id="playerTerminal">
+ <aside class="ptPanel">
+  <div class="ptTop"><span class="ptTitle">PLAYER FINDER</span><span class="tag">LIVE SEARCH</span></div>
+  <input class="ptSearch" id="ptSearch" type="search" placeholder="Search NBA player…" autocomplete="off">
+  <div class="ptStatus" id="ptSearchStatus">Search a player to open their research card.</div>
+  <div class="ptResults" id="ptSearchResults"></div>
+  <div class="ptLog"><div class="ptTitle">QUICK MARKETS</div><div class="ptStatChips" id="ptMarkets"><button class="ptStat active" data-pt-stat="pts">PTS</button><button class="ptStat" data-pt-stat="reb">REB</button><button class="ptStat" data-pt-stat="ast">AST</button><button class="ptStat" data-pt-stat="fg3m">3PM</button><button class="ptStat" data-pt-stat="stl">STL</button><button class="ptStat" data-pt-stat="blk">BLK</button></div></div>
+ </aside>
+ <section class="ptPanel ptChartPanel">
+  <div class="ptTop"><span class="ptTitle">RECENT GAME LOG</span><span class="tag" id="ptSampleCount">NO PLAYER SELECTED</span></div>
+  <div class="ptProfile"><div class="ptAvatar" id="ptAvatar">CQ</div><div><div class="ptName" id="ptPlayerName">Find a player</div><div class="ptMeta" id="ptPlayerMeta">Player trends will appear here</div></div></div>
+  <div class="ptChart" id="ptChart"><div class="ptEmpty">Search for a player on the left. COURTIQ will show available game-by-game stats here.</div></div>
+  <div class="ptLog"><div class="ptTitle">GAME LOG</div><div class="tablebox"><table class="table"><thead><tr><th>Date</th><th>OPP</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody id="ptGameRows"><tr><td colspan="5" class="ptEmpty">No player selected.</td></tr></tbody></table></div></div>
+ </section>
+ <aside class="ptPanel">
+  <div class="ptTitle">LINE & HIT RATE</div>
+  <div class="ptLineControl" style="margin:12px 0"><input id="ptLine" type="number" min="0" step=".5" value="20.5" aria-label="Prop line"></div>
+  <div class="ptTitle">HISTORICAL RESULTS</div>
+  <div class="ptHit" id="ptHitRate">—</div>
+  <div class="ptMeta" id="ptHitDetail">Select a player with available game logs.</div>
+  <div class="ptMini"><div><span class="ptMeta">Average</span><b id="ptAverage">—</b></div><div><span class="ptMeta">Games</span><b id="ptGames">—</b></div></div>
+  <p class="ptMeta" style="margin-top:14px">Historical results only. Not a prediction or guarantee. Missing provider data is never treated as zero.</p>
+ </aside>
+</section>\n<section id="featureBoard">
 <div class="card" id="featuredGame"><div class="eyebrow">COURTIQ · LIVE GAME CENTER</div><div class="empty">Loading today's NBA scoreboard…</div></div>
 <aside class="card" id="featureAside"><div class="eyebrow">LIVE BOARD</div><div class="big">NBA scoreboard</div><p class="muted">All games returned by the live provider for the selected date.</p><div class="miniStat"><span>Games loaded</span><b id="featureCount">—</b></div><div class="miniStat"><span>Live now</span><b id="featureLive">—</b></div><div class="miniStat"><span>Final</span><b id="featureFinal">—</b></div><p class="muted" style="font-size:11px;margin-top:14px">Scores refresh automatically while today's board is open.</p></aside>
 </section><h1 class="pageHeading">Today’s games</h1><p class="sub pageSub">Live scores, upcoming matchups and final results.</p>
@@ -524,5 +582,63 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   const pct=probability===null? "Not estimated":(probability*100).toFixed(1)+"% (rough model estimate)";
   out.innerHTML='<div class="summary"><div><span class="muted">Weighted projection</span><b>'+projection.toFixed(1)+'</b></div><div><span class="muted">Difference vs line</span><b>'+ (edge>0?"+":"")+edge.toFixed(1)+'</b></div><div><span class="muted">Direction</span><b>'+direction+'</b></div></div><div class="row"><span class="muted">'+name.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+' · '+market+'</span><b>'+pct+'</b></div>';
  });
+})();
+
+/* Player-first visual research card: uses only provider-returned records. */
+(function(){
+ const el=id=>document.getElementById(id);
+ if(!el("ptSearch"))return;
+ let currentRows=[],currentStat="pts",currentPlayer=null,searchTimer=null;
+ const labels={pts:"Points",reb:"Rebounds",ast:"Assists",fg3m:"3-pointers",stl:"Steals",blk:"Blocks"};
+ const fmt=v=>v===null||v===undefined||v===""?"—":Number.isFinite(Number(v))?Number(v).toFixed(1).replace(/\\.0$/,""):String(v);
+ function render(){
+  const vals=currentRows.map(x=>x[currentStat]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);
+  const line=Number(el("ptLine").value),validLine=el("ptLine").value!==""&&Number.isFinite(line);
+  const max=Math.max(1,...vals,line||0);
+  const hits=validLine?vals.filter(v=>v>line).length:0;
+  const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
+  el("ptSampleCount").textContent=vals.length+" GAMES";
+  el("ptHitRate").textContent=validLine&&vals.length?(hits+"/"+vals.length+" · "+(hits/vals.length*100).toFixed(0)+"%"):"—";
+  el("ptHitDetail").textContent=validLine&&vals.length?"Games above "+line+" "+labels[currentStat]:"Enter a line to calculate historical results.";
+  el("ptAverage").textContent=avg===null?"—":fmt(avg);
+  el("ptGames").textContent=vals.length||"—";
+  el("ptChart").innerHTML=currentRows.length?currentRows.slice(0,10).map(row=>{
+   const v=row[currentStat],ok=v!==null&&v!==undefined&&Number.isFinite(Number(v)),n=ok?Number(v):0;
+   const pass=validLine&&ok&&n>line;
+   return '<div class="ptBarRow"><span>'+esc((row.game?.date||"").slice(5,10)||"Game")+'</span><div class="ptBarTrack" style="--line-position:'+(validLine?Math.min(100,line/max*100):100)+'%"><div class="ptBarFill '+(validLine&&!pass&&ok?'miss':'')+'" style="width:'+(ok?Math.min(100,n/max*100):0)+'%"></div></div><b>'+ (ok?fmt(n):"—")+'</b></div>';
+  }).join(""):'<div class="ptEmpty">No game statistics were returned for this player. Check provider coverage or try another player.</div>';
+  el("ptGameRows").innerHTML=currentRows.length?currentRows.slice(0,10).map(row=>'<tr><td>'+esc((row.game?.date||"").slice(0,10)||"—")+'</td><td>'+esc(row.opponent?.abbreviation||row.team?.abbreviation||"—")+'</td><td>'+esc(fmt(row.pts))+'</td><td>'+esc(fmt(row.reb))+'</td><td>'+esc(fmt(row.ast))+'</td></tr>').join(""):'<tr><td colspan="5" class="ptEmpty">No provider game logs available.</td></tr>';
+ }
+ async function choose(p){
+  currentPlayer=p;currentRows=[];el("ptPlayerName").textContent=[p.first_name,p.last_name].filter(Boolean).join(" ");
+  el("ptAvatar").textContent=([p.first_name,p.last_name].filter(Boolean).map(x=>x[0]).join("")||"CQ").toUpperCase();
+  el("ptPlayerMeta").textContent=(p.team?.abbreviation||"NBA player")+" · Loading recent games…";
+  el("ptSearchStatus").textContent="Loading player game log…";el("ptChart").innerHTML='<div class="ptEmpty">Loading provider game statistics…</div>';
+  try{
+   const season=(new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1);
+   const r=await fetch("/api/players/"+encodeURIComponent(p.id)+"/games?season="+season,{cache:"no-store"}),d=await r.json();
+   if(!r.ok)throw new Error(d.message||d.error||"Game logs unavailable.");
+   currentRows=(Array.isArray(d.data)?d.data:[]).slice().sort((a,b)=>new Date(b.game?.date||0)-new Date(a.game?.date||0)).slice(0,10);
+   el("ptPlayerMeta").textContent=(p.team?.abbreviation||"NBA player")+" · Last "+currentRows.length+" provider games";
+   el("ptSearchStatus").textContent=currentRows.length?"Player loaded.":"No game logs returned for this player/season.";
+   render();
+  }catch(e){el("ptSearchStatus").textContent=e.message;el("ptChart").innerHTML='<div class="ptEmpty">'+esc(e.message)+'<br>Advanced game-log access may depend on your data-provider subscription.</div>';el("ptGameRows").innerHTML='<tr><td colspan="5" class="ptEmpty">No game log available.</td></tr>';el("ptSampleCount").textContent="DATA UNAVAILABLE";}
+ }
+ async function search(){
+  const q=el("ptSearch").value.trim(),out=el("ptSearchResults");
+  if(q.length<2){out.innerHTML="";el("ptSearchStatus").textContent="Enter at least two letters.";return;}
+  el("ptSearchStatus").textContent="Searching players…";
+  try{
+   const r=await fetch("/api/players?search="+encodeURIComponent(q),{cache:"no-store"}),d=await r.json();
+   if(!r.ok)throw new Error(d.message||d.error||"Player search unavailable.");
+   const rows=Array.isArray(d.data)?d.data:[];
+   out.innerHTML=rows.map(p=>'<button class="ptResult" data-pt-player="'+esc(p.id)+'"><b>'+esc([p.first_name,p.last_name].filter(Boolean).join(" "))+'</b><small>'+esc(p.team?.abbreviation||"NBA")+' · '+esc(p.position||"Position unavailable")+'</small></button>').join("")||'<div class="ptEmpty">No matching players found.</div>';
+   el("ptSearchStatus").textContent=rows.length+" players found.";
+   out.querySelectorAll("[data-pt-player]").forEach(b=>b.onclick=()=>{const p=rows.find(x=>String(x.id)===b.dataset.ptPlayer);if(p)choose(p);});
+  }catch(e){el("ptSearchStatus").textContent=e.message;out.innerHTML='<div class="ptEmpty">Live player search unavailable. Check provider access.</div>';}
+ }
+ el("ptSearch").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(search,300);});
+ el("ptLine").addEventListener("input",render);
+ el("ptMarkets").querySelectorAll("[data-pt-stat]").forEach(b=>b.onclick=()=>{currentStat=b.dataset.ptStat;el("ptMarkets").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();});
 })();
 </script></body></html>
