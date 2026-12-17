@@ -98,11 +98,25 @@ http.createServer(async(req,res)=>{
       if(kind==='stats'||kind==='games'){
         const suffix=kind==='stats'?'stats':'gamelog';
         const data=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/'+suffix+'?season='+season);
-        return send(res,200,{data,meta:{provider:'ESPN',source:'ESPN public athlete '+suffix,player_id:id,season,unofficial:true}});
+        let summary=null;
+        if(kind==='stats'){
+          summary=(data.categories||[]).map(category=>({category:category.displayName||category.name||'Statistics',labels:category.labels||[],values:category.totals||[]}));
+        }else{
+          summary=(data.events||[]).map(event=>({event_id:event.id||event.eventId||null,date:event.gameDate||event.date||null,opponent:event.opponent||event.opponentDisplayName||null,result:event.gameResult||null,stats:event.stats||[],labels:event.labels||[]}));
+        }
+        return send(res,200,{data,summary,meta:{provider:'ESPN',source:'ESPN public athlete '+suffix,player_id:id,season,unofficial:true}});
       }
+      if(kind!=='profile')return send(res,404,{error:'unknown_player_resource',allowed:['profile','stats','games']});
       const data=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/overview');
-      return send(res,200,{data,meta:{provider:'ESPN',source:'ESPN public athlete overview',player_id:id,unofficial:true}});
+      const snapshot=data.statistics?{labels:data.statistics.labels||[],names:data.statistics.names||[],values:data.statistics.values||[],displayValues:data.statistics.displayValues||[]}:null;
+      return send(res,200,{data,summary:snapshot,meta:{provider:'ESPN',source:'ESPN public athlete overview',player_id:id,unofficial:true}});
     }catch(error){return send(res,error.status||502,{error:'espn_unavailable',message:error.message||'ESPN player data is temporarily unavailable.'});}
+  }
+  if(url.pathname==='/api/espn/injuries'){
+    try{
+      const data=await espnGet('/apis/site/v2/sports/basketball/nba/injuries');
+      return send(res,200,{data,meta:{provider:'ESPN',source:'ESPN public NBA injuries',unofficial:true}});
+    }catch(error){return send(res,error.status||502,{error:'espn_unavailable',message:error.message||'ESPN injury data is temporarily unavailable.'});}
   }
   if(url.pathname==='/api/health') return send(res,200,{ok:true,service:'COURTIQ',timestamp:new Date().toISOString()});
   if(url.pathname==='/api/status') return send(res,200,{provider:'BALLDONTLIE',configured:Boolean(process.env.BALLDONTLIE_API_KEY),availableFeatures:['player_directory','team_directory'],planDependentFeatures:['games','standings','season_averages','player_game_stats','injuries','player_props'],message:process.env.BALLDONTLIE_API_KEY?'API key is present. Player and team directory access can be tested here; game feeds and advanced statistics depend on each league subscription.':'Add BALLDONTLIE_API_KEY in Railway Variables to enable provider-backed sports data.'});
