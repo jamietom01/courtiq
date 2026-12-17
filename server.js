@@ -401,13 +401,13 @@ http.createServer(async(req,res)=>{
   if(url.pathname.startsWith('/api/espn/players/')&&url.pathname.endsWith('/backtest')){
     const parts=url.pathname.split('/'),id=parts[4];
     const season=Number(url.searchParams.get('season')||((new Date().getUTCMonth()>=9?new Date().getUTCFullYear()+1:new Date().getUTCFullYear())));
-    if(!/^\\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
+    if(!/^\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
     if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear()+1)return send(res,400,{error:'invalid_season'});
     try{
       const payload=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/gamelog?season='+season);
       const categories=[...(Array.isArray(payload.categories)?payload.categories:[]),...(Array.isArray(payload.seasonTypes)?payload.seasonTypes.flatMap(type=>type.categories||[]):[])];
       const events=payload.events&&typeof payload.events==='object'?payload.events:{},byId=new Map();
-      const numberFrom=value=>{if(value===null||value===undefined||value==='')return null;const match=String(value).match(/^-?\\d+(?:\\.\\d+)?/);return match?Number(match[0]):null;};
+      const numberFrom=value=>{if(value===null||value===undefined||value==='')return null;const match=String(value).match(/^-?\d+(?:\.\d+)?/);return match?Number(match[0]):null;};
       for(const category of categories){
         const labels=(category.labels||payload.labels||[]).map(label=>String(label).toUpperCase());
         for(const item of (category.events||[])){
