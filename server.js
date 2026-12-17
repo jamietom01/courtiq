@@ -139,7 +139,7 @@ http.createServer(async(req,res)=>{
         const name=item.displayName||item.fullName||item.name||item.description||[item.firstName,item.lastName].filter(Boolean).join(' ');
         const position=item.position&&typeof item.position==='object'?(item.position.abbreviation||item.position.name):item.position||null;
         const team=item.team||item.teamName||null;
-        return {id,first_name:item.firstName||name.split(' ').slice(0,-1).join(' '),last_name:item.lastName||name.split(' ').slice(-1)[0]||'',display_name:name,position,team:typeof team==='object'?{abbreviation:team.abbreviation||team.shortDisplayName||null,full_name:team.displayName||team.name||null}:team?{abbreviation:String(team),full_name:String(team)}:null};
+        return {id,first_name:item.firstName||name.split(' ').slice(0,-1).join(' '),last_name:item.lastName||name.split(' ').slice(-1)[0]||'',display_name:name,position,team:team&&typeof team==='object'?{abbreviation:team.abbreviation||team.shortDisplayName||null,full_name:team.displayName||team.name||null}:team?{abbreviation:String(team),full_name:String(team)}:null};
       }).filter(p=>p.id&&p.display_name&&p.display_name.toLowerCase().includes(query.toLowerCase().split(/\s+/).slice(-1)[0])).filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true;}).slice(0,15);
       if(!players.length)return send(res,502,{error:'espn_search_empty',message:'ESPN did not return a matching NBA player. Try the player’s full name.'});
       return send(res,200,{data:players,meta:{source,count:players.length,provider:'ESPN',unofficial:true}});
