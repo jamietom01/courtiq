@@ -704,7 +704,8 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   el("ptSearchStatus").textContent="Loading player game log…";el("ptChart").innerHTML='<div class="ptEmpty">Loading provider game statistics…</div>';
   try{
    if(requestId!==playerRequestId)return;
-   if(!Object.keys(teamById).length){const tr=await fetch("/api/teams",{cache:"no-store"});if(tr.ok){const td=await tr.json();(td.data||[]).forEach(t=>teamById[String(t.id)]=t);}}\n   fillOpponentOptions();
+   if(!Object.keys(teamById).length){const tr=await fetch("/api/teams",{cache:"no-store"});if(tr.ok){const td=await tr.json();(td.data||[]).forEach(t=>teamById[String(t.id)]=t);}}
+   fillOpponentOptions();
    const season=(new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1);
    const r=await fetch("/api/players/"+encodeURIComponent(p.id)+"/games?season="+season,{cache:"no-store"}),d=await r.json();
    if(requestId!==playerRequestId)return;
