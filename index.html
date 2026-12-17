@@ -366,7 +366,7 @@ button.primary{background:linear-gradient(120deg,#e1d4ff,#bda6f5)!important;colo
    <div class="ptSpotlightSide"><b id="ptSpotlightHit">—</b><span class="ptSpotlightLabel">LINE RESULT</span></div>
   </div>
   <div class="ptRecentTiles" id="ptRecentTiles"><div class="ptEmpty">Recent game results appear here.</div></div>
-  <div class="ptQuickStats" id="ptQuickStats"><div><small>AVERAGE</small><b>—</b></div><div><small>GAMES</small><b>—</b></div><div><small>MARKET</small><b>—</b></div></div><section class="ptPlainInsight" id="ptPlainInsight" aria-live="polite"><div class="ptPlainHead"><span>COURTIQ EXPLAINED</span><span class="ptPlainTag">PLAIN ENGLISH</span></div><div class="ptPlainLead" id="ptPlainLead">Choose a player to see what the recent numbers mean.</div><div class="ptPlainGrid"><div><small>RECENT DIRECTION</small><b id="ptTrendText">Waiting for game logs</b><span id="ptTrendNote">Compares newest games with earlier games in this sample.</span></div><div><small>YOUR LINE</small><b id="ptLineText">Waiting for a line</b><span id="ptLineNote">Shows how often the player finished above, below, or exactly on the line.</span></div><div><small>DATA QUALITY</small><b id="ptSampleText">No sample yet</b><span id="ptSampleNote">Small samples can swing sharply.</span></div></div><div class="ptPlainFoot">Historical results describe past games. They are not a guarantee or a prediction of the next game.</div></section>
+  <div class="ptQuickStats" id="ptQuickStats"><div><small>AVERAGE</small><b>—</b></div><div><small>GAMES</small><b>—</b></div><div><small>MARKET</small><b>—</b></div></div><div id="ptSeasonAverage" class="ptMeta" style="margin-top:10px;padding:11px 12px;border:1px solid #303c4d;border-radius:11px;background:#111923">Season averages will appear when a verified source provides them.</div><section class="ptPlainInsight" id="ptPlainInsight" aria-live="polite"><div class="ptPlainHead"><span>COURTIQ EXPLAINED</span><span class="ptPlainTag">PLAIN ENGLISH</span></div><div class="ptPlainLead" id="ptPlainLead">Choose a player to see what the recent numbers mean.</div><div class="ptPlainGrid"><div><small>RECENT DIRECTION</small><b id="ptTrendText">Waiting for game logs</b><span id="ptTrendNote">Compares newest games with earlier games in this sample.</span></div><div><small>YOUR LINE</small><b id="ptLineText">Waiting for a line</b><span id="ptLineNote">Shows how often the player finished above, below, or exactly on the line.</span></div><div><small>DATA QUALITY</small><b id="ptSampleText">No sample yet</b><span id="ptSampleNote">Small samples can swing sharply.</span></div></div><div class="ptPlainFoot">Historical results describe past games. They are not a guarantee or a prediction of the next game.</div></section>
   <div class="ptInjury" id="ptInjury" aria-live="polite">INJURY STATUS · NOT CHECKED</div>
   <div class="ptChart" id="ptChart"><div class="ptEmpty">Search for a player on the left. COURTIQ will show available game-by-game stats here.</div></div>
   <section class="ptH2H" id="ptH2H"><div class="ptH2HTop"><b>HEAD-TO-HEAD</b><span id="ptH2HLabel">Waiting for opponent data</span></div><div id="ptH2HRows" class="ptH2HRows"><div class="ptEmpty">Select a player to compare recent meetings.</div></div></section>
@@ -951,8 +951,36 @@ renderPicks();
     all=all.concat(Array.isArray(nd.data)?nd.data:[]);cursor=nd.meta?.next_cursor||null;pages++;
    }
    currentRows=all.slice().sort((a,b)=>new Date(b.game?.date||0)-new Date(a.game?.date||0)).slice(0,20);
+   let statsPlayer=p,seasonAverage=null;
+   if(p.provider!=="ESPN"){
+    const fullName=[p.first_name,p.last_name].filter(Boolean).join(" ").trim();
+    if(fullName){
+     try{
+      const sr=await fetch("/api/espn/players?search="+encodeURIComponent(fullName),{cache:"no-store"}),sd=await sr.json();
+      if(requestId!==playerRequestId)return;
+      if(sr.ok&&Array.isArray(sd.data)&&sd.data.length){
+       const clean=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+       statsPlayer=sd.data.find(x=>clean(x.display_name||[x.first_name,x.last_name].join(" "))===clean(fullName))||sd.data.find(x=>clean(x.last_name)===clean(p.last_name))||p;
+      }
+     }catch(_){}
+    }
+   }
+   if(statsPlayer.provider==="ESPN"){
+    try{
+     const ar=await fetch("/api/espn/players/"+encodeURIComponent(statsPlayer.id)+"/stats?season="+(nbaYear+1),{cache:"no-store"}),ad=await ar.json();
+     if(requestId!==playerRequestId)return;
+     if(ar.ok&&Array.isArray(ad.data))seasonAverage=ad.data.find(row=>row&&typeof row.pts==="number")||ad.data[0]||null;
+    }catch(_){}
+   }
    el("ptPlayerMeta").textContent=[p.position||"Position unavailable",p.team?.full_name||p.team?.abbreviation||"Team unavailable",currentRows.length+" recent "+(p.provider==="ESPN"?"ESPN":"provider")+" games"].join(" · ");
-   el("ptSearchStatus").textContent=currentRows.length?"Player loaded.":"No game logs returned for this player/season.";
+   const seasonPanel=el("ptSeasonAverage");
+   if(seasonAverage){
+    const averageItems=[["GP",seasonAverage.games_played],["PTS",seasonAverage.pts],["REB",seasonAverage.reb],["AST",seasonAverage.ast],["STL",seasonAverage.stl],["BLK",seasonAverage.blk]];
+    seasonPanel.innerHTML='<b>2026–27 SEASON AVERAGES</b><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:7px">'+averageItems.filter(item=>item[1]!==null&&item[1]!==undefined).map(item=>'<span>'+item[0]+' <strong>'+Number(item[1]).toFixed(1)+'</strong></span>').join("")+'</div><small>Source: ESPN public player statistics · regular season.</small>';
+   }else{
+    seasonPanel.textContent="Season averages are unavailable for this player/season. Recent averages below are calculated only from the completed game logs shown.";
+   }
+   el("ptSearchStatus").textContent=currentRows.length?"Player loaded · game logs verified.":"No game logs returned for this player/season.";
    render();
   }catch(e){if(requestId!==playerRequestId)return;const msg=String(e.message||"Game logs unavailable."),auth=/401|unauthorized|provider_auth_failed/i.test(msg),plan=/403|plan_access_required/i.test(msg);el("ptSearchStatus").textContent=auth?"Player found · game statistics access denied by provider.":plan?"Player found · this statistics feed requires provider plan access.":msg;el("ptChart").innerHTML='<div class="ptEmpty">'+(auth?"Player search is working, but BALLDONTLIE Free does not include NBA game player stats. NBA ALL-STAR or GOAT is required for game logs; season averages require GOAT. Connect an eligible NBA subscription to load real stats. Until then, no player averages or hit rates can be calculated.":plan?"The provider account does not include this game-stat endpoint. Upgrade endpoint access or connect a provider that includes NBA game logs.":esc(msg))+'</div>';el("ptGameRows").innerHTML='<tr><td colspan="5" class="ptEmpty">'+(auth?"Game statistics unavailable · provider authorization required.":"No game log available.")+'</td></tr>';el("ptSampleCount").textContent="DATA UNAVAILABLE";}
  }
