@@ -244,7 +244,7 @@ button:disabled{opacity:.55;cursor:wait}
   <input class="ptSearch" id="ptSearch" type="search" placeholder="Search NBA player…" autocomplete="off">
   <div class="ptStatus" id="ptSearchStatus">Search a player to open their research card.</div>
   <div class="ptResults" id="ptSearchResults"></div>
-  <div class="ptLog"><div class="ptTitle">QUICK MARKETS</div><div class="ptStatChips" id="ptMarkets"><button class="ptStat active" data-pt-stat="pts">PTS</button><button class="ptStat" data-pt-stat="reb">REB</button><button class="ptStat" data-pt-stat="ast">AST</button><button class="ptStat" data-pt-stat="fg3m">3PM</button><button class="ptStat" data-pt-stat="stl">STL</button><button class="ptStat" data-pt-stat="blk">BLK</button></div></div>
+  <div class="ptLog"><div class="ptTitle">QUICK MARKETS</div><div class="ptStatChips" id="ptMarkets"><button class="ptStat active" data-pt-stat="pts">PTS</button><button class="ptStat" data-pt-stat="reb">REB</button><button class="ptStat" data-pt-stat="ast">AST</button><button class="ptStat" data-pt-stat="fg3m">3PM</button><button class="ptStat" data-pt-stat="stl">STL</button><button class="ptStat" data-pt-stat="blk">BLK</button><button class="ptStat" data-pt-stat="pra">PRA</button></div></div>
  </aside>
  <section class="ptPanel ptChartPanel">
   <div class="ptTop"><span class="ptTitle">RECENT GAME LOG</span><div class="ptStatChips" id="ptWindow"><button class="ptStat active" data-pt-window="5">L5</button><button class="ptStat" data-pt-window="10">L10</button><button class="ptStat" data-pt-window="20">L20</button><span class="tag" id="ptSampleCount">NO PLAYER SELECTED</span></div></div>
@@ -677,10 +677,12 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
  if(!el("ptSearch"))return;
  let currentRows=[],currentStat="pts",currentPlayer=null,searchTimer=null,windowSize=5,teamById={},playerRequestId=0,searchRequestId=0,searchCache=new Map();
  const labels={pts:"Points",reb:"Rebounds",ast:"Assists",fg3m:"3-pointers",stl:"Steals",blk:"Blocks"};
+ const statValue=(row,stat)=>{if(stat==="pra"){const parts=["pts","reb","ast"].map(k=>row?.[k]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);return parts.length===3?parts.reduce((a,b)=>a+b,0):null;}const value=row?.[stat];return value===null||value===undefined||!Number.isFinite(Number(value))?null:Number(value);};
+ labels.pra="Points + Rebounds + Assists";
  const fmt=v=>v===null||v===undefined||v===""?"—":Number.isFinite(Number(v))?Number(v).toFixed(1).replace(/\\.0$/,""):String(v);
  function render(){
   const visibleRows=currentRows.slice(0,windowSize);
-  const vals=visibleRows.map(x=>x[currentStat]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);
+  const vals=visibleRows.map(x=>statValue(x,currentStat)).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);
   const line=Number(el("ptLine").value),validLine=el("ptLine").value!==""&&Number.isFinite(line);
   const max=Math.max(1,...vals,line||0);
   const hits=validLine?vals.filter(v=>v>line).length:0;
@@ -694,10 +696,10 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   el("ptSpotlightNote").textContent=validLine?"Line "+fmt(line)+" · "+hits+" over · "+(decisions-hits)+" under"+(pushes?" · "+pushes+" push":"")+" · historical sample only.":"Enter a line to compare recent results.";
   el("ptSpotlightHit").textContent=validLine&&decisions?hits+"/"+decisions:"—";
   const recent=currentRows.slice(0,6);
-  el("ptRecentTiles").innerHTML=recent.length?recent.map((row,index)=>{const v=row[currentStat],ok=v!==null&&v!==undefined&&Number.isFinite(Number(v)),n=ok?Number(v):null;return '<div class="ptRecentTile '+(validLine&&ok&&n>line?'isOver':'')+'"><b>'+(ok?fmt(n):"—")+'</b><small>'+(row.game?.date||"Game").slice(5,10)+'</small></div>';}).join(""):'<div class="ptEmpty">No recent game results available.</div>';
+  el("ptRecentTiles").innerHTML=recent.length?recent.map(row=>{const v=statValue(row,currentStat),ok=v!==null,n=ok?Number(v):null,game=row.game||{},home=game.home_team?.abbreviation||"",away=game.visitor_team?.abbreviation||"",teamId=String(currentPlayer?.team?.id||""),homeId=String(game.home_team_id??game.home_team?.id??""),awayId=String(game.visitor_team_id??game.visitor_team?.id??""),opp=homeId===teamId?away:awayId===teamId?home:"",cls=!ok?"isMissing":validLine&&n>line?"isOver":validLine&&n===line?"isPush":validLine?"isUnder":"";return '<div class="ptRecentTile '+cls+'"><b>'+(ok?fmt(n):"—")+'</b><small>'+(game.date||"Game").slice(5,10)+(opp?" · "+esc(opp):"")+(validLine&&ok?(n>line?" · OVER":n===line?" · PUSH":" · UNDER"):"")+'</small></div>';}).join(""):'<div class="ptEmpty">No recent game results available.</div>';
   el("ptQuickStats").innerHTML='<div><small>AVERAGE · L'+windowSize+'</small><b>'+(avg===null?"—":fmt(avg))+'</b></div><div><small>VALID GAMES</small><b>'+vals.length+'</b></div><div><small>MARKET</small><b>'+esc(labels[currentStat])+'</b></div>';
-  const recent3=visibleRows.slice(0,Math.min(3,visibleRows.length)).map(r=>Number(r[currentStat])).filter(Number.isFinite);
-  const earlier3=visibleRows.slice(3,6).map(r=>Number(r[currentStat])).filter(Number.isFinite);
+  const recent3=visibleRows.slice(0,Math.min(3,visibleRows.length)).map(r=>Number(statValue(r,currentStat))).filter(Number.isFinite);
+  const earlier3=visibleRows.slice(3,6).map(r=>Number(statValue(r,currentStat))).filter(Number.isFinite);
   const recentAvg=recent3.length?recent3.reduce((a,b)=>a+b,0)/recent3.length:null;
   const earlierAvg=earlier3.length?earlier3.reduce((a,b)=>a+b,0)/earlier3.length:null;
   const trend=recentAvg===null||earlierAvg===null?null:recentAvg-earlierAvg;
@@ -729,17 +731,17 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   const known=visibleRows.filter(x=>isHome(x.game||{})||isAway(x.game||{}));
   const home=known.filter(x=>isHome(x.game||{})),away=known.filter(x=>isAway(x.game||{}));
   el("ptMatchupNote").textContent=known.length?(home.length+" home · "+away.length+" away games in selected sample. Opponent labels use provider game records."): "Opponent details aren't included in the available game feed.";
-  const splitAvg=rows=>{const a=rows.map(x=>x[currentStat]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);return a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1)+" avg · "+a.length+" games":"—";};
+  const splitAvg=rows=>{const a=rows.map(x=>statValue(x,currentStat)).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);return a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1)+" avg · "+a.length+" games":"—";};
   el("ptVenueSplit").textContent=known.length?(labels[currentStat]+" · HOME "+splitAvg(home)+" · AWAY "+splitAvg(away)):"Home / away split unavailable because venue details were not supplied.";
   const dated=visibleRows.map(x=>new Date(x.game?.date||"")).filter(d=>Number.isFinite(d.getTime())).sort((a,b)=>b-a);
   const gap=dated.length>1?Math.round((dated[0]-dated[1])/86400000):null;
   el("ptRestContext").textContent=gap!==null?"RECENT SCHEDULE · "+gap+" days between the two latest recorded games":"Recent schedule spacing unavailable from the returned game dates.";
   const opponentGroups={};
-  visibleRows.forEach(row=>{const opp=opponentFor(row.game||{})||row.opponent?.abbreviation||"";const value=row[currentStat];if(!opp||value===null||value===undefined||!Number.isFinite(Number(value)))return;(opponentGroups[opp]??=[]).push(Number(value));});
+  visibleRows.forEach(row=>{const opp=opponentFor(row.game||{})||row.opponent?.abbreviation||"";const value=statValue(row,currentStat);if(!opp||value===null||value===undefined||!Number.isFinite(Number(value)))return;(opponentGroups[opp]??=[]).push(Number(value));});
   const opponentRows=Object.entries(opponentGroups).map(([name,arr])=>({name,count:arr.length,avg:arr.reduce((a,b)=>a+b,0)/arr.length})).sort((a,b)=>b.count-a.count||b.avg-a.avg).slice(0,5);
   el("ptOpponentSplits").innerHTML='<div style="font-size:11px;font-weight:800;letter-spacing:.08em;margin-bottom:8px">PLAYER PRODUCTION BY OPPONENT · '+esc(labels[currentStat].toUpperCase())+'</div>'+(opponentRows.length?opponentRows.map(x=>'<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid rgba(130,150,180,.15)"><span>'+esc(x.name)+' <small style="opacity:.7">'+x.count+' game'+(x.count===1?'':'s')+'</small></span><b>'+x.avg.toFixed(1)+' avg</b></div>').join(''):'<div class="ptMeta">Opponent-specific averages unavailable in the returned game logs. No defensive ranking is inferred.</div>');
   el("ptChart").innerHTML=currentRows.length?visibleRows.map(row=>{
-   const v=row[currentStat],ok=v!==null&&v!==undefined&&Number.isFinite(Number(v)),n=ok?Number(v):0;
+   const v=statValue(row,currentStat),ok=v!==null&&v!==undefined&&Number.isFinite(Number(v)),n=ok?Number(v):0;
    const pass=validLine&&ok&&n>line,push=validLine&&ok&&n===line;
    return '<div class="ptBarRow"><span>'+esc((row.game?.date||"").slice(5,10)||"Game")+'</span><div class="ptBarTrack" style="--line-position:'+(validLine?Math.min(100,line/max*100):100)+'%"><div class="ptBarFill '+(push?'push':validLine&&!pass&&ok?'miss':'')+'" style="width:'+(ok?Math.min(100,n/max*100):0)+'%"></div></div><b>'+ (ok?fmt(n):"—")+'</b></div>';
   }).join(""):'<div class="ptEmpty">No game statistics were returned for this player. Check provider coverage or try another player.</div>';
@@ -778,9 +780,9 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   return opponent?.abbreviation||teamById[opponentId]?.abbreviation||"";
  }
  function updateMatchupProjection(){
-  const target=el("ptTargetOpponent").value,rows=currentRows.slice(0,windowSize),base=rows.map(x=>x[currentStat]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);
+  const target=el("ptTargetOpponent").value,rows=currentRows.slice(0,windowSize),base=rows.map(x=>statValue(x,currentStat)).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);
   if(!target||!base.length){el("ptMatchupProjection").textContent="Choose a target opponent and load game logs to calculate a baseline.";return;}
-  const against=rows.filter(x=>opponentAbbr(x)===target).map(x=>x[currentStat]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);
+  const against=rows.filter(x=>opponentAbbr(x)===target).map(x=>statValue(x,currentStat)).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);
   const avg=base.reduce((a,b)=>a+b,0)/base.length,opp=against.length?against.reduce((a,b)=>a+b,0)/against.length:null,adjusted=against.length>=2?avg*.75+opp*.25:avg;
   el("ptMatchupProjection").textContent="Recent baseline "+avg.toFixed(1)+(opp===null?" · No prior matchup rows found.":" · "+target+" sample "+opp.toFixed(1)+" across "+against.length+" games")+" · Adjusted baseline "+adjusted.toFixed(1)+(against.length>=2?" (75% recent / 25% opponent history).":" (opponent adjustment withheld: fewer than 2 prior games).")+" Descriptive estimate, not a probability.";
  }
@@ -850,9 +852,9 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
  el("ptMarkets").querySelectorAll("[data-pt-stat]").forEach(b=>b.onclick=()=>{currentStat=b.dataset.ptStat;el("ptMarkets").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();updateMatchupProjection();});
 
  el("ptSaveForecast").addEventListener("click",()=>{
-  const target=el("ptTargetOpponent").value,rows=currentRows.slice(0,windowSize),base=rows.map(x=>x[currentStat]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);
+  const target=el("ptTargetOpponent").value,rows=currentRows.slice(0,windowSize),base=rows.map(x=>statValue(x,currentStat)).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);
   if(!currentPlayer||!base.length||el("ptLine").value===""){el("ptMatchupProjection").textContent="Select a player, load game logs, and enter a line before saving.";return;}
-  const against=target?rows.filter(x=>opponentAbbr(x)===target).map(x=>x[currentStat]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number):[];
+  const against=target?rows.filter(x=>opponentAbbr(x)===target).map(x=>statValue(x,currentStat)).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number):[];
   const avg=base.reduce((a,b)=>a+b,0)/base.length,opp=against.length?against.reduce((a,b)=>a+b,0)/against.length:null,predicted=against.length>=2?avg*.75+opp*.25:avg;
   const saved=readPredictions(),forecastLine=Number(el("ptLine").value),playerName=[currentPlayer.first_name,currentPlayer.last_name].filter(Boolean).join(" "),duplicate=saved.some(x=>(x.actual===null||x.actual===undefined)&&x.playerId===currentPlayer.id&&x.stat===currentStat&&Number(x.line)===forecastLine&&(x.opponent||"")===(target||"")&&Number(x.windowSize)===windowSize);if(duplicate){el("ptMatchupProjection").textContent="This exact open forecast is already saved. Settle it or change the line, opponent, or sample window.";return;}saved.push({id:String(Date.now())+"-"+Math.random().toString(36).slice(2,7),playerId:currentPlayer.id,teamId:currentPlayer.team?.id??null,player:playerName,stat:currentStat,line:forecastLine,opponent:target,windowSize,sampleSize:base.length,predicted:Number(predicted.toFixed(2)),baseline:Number(avg.toFixed(2)),opponentGames:against.length,createdAt:new Date().toISOString(),actual:null});
   writePredictions(saved);renderPredictionLog();el("ptMatchupProjection").textContent="Forecast saved locally: "+predicted.toFixed(1)+". Enter the actual result after the game to track accuracy.";
