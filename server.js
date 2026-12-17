@@ -9,11 +9,11 @@ const providerCache=new Map();
 const providerPending=new Map();
 let providerCooldownUntil=0;
 function providerCacheTtl(url){
-  if(/\\/players\\/\\d+\\/games/.test(url)||/\\/players\\/\\d+\\/stats/.test(url)||/\\/backtest/.test(url))return 300000;
-  if(/\\/injuries/.test(url))return 120000;
-  if(/\\/games(?:\\?|$)/.test(url))return 20000;
-  if(/\\/players\\?/.test(url))return 180000;
-  if(/\\/teams(?:\\?|\\/\\d+)?(?:$|\\?)/.test(url))return 300000;
+  if(url.includes('/backtest')||(url.includes('/players/')&&(url.includes('/games')||url.includes('/stats'))))return 300000;
+  if(url.includes('/injuries'))return 120000;
+  if(url.includes('/games'))return 20000;
+  if(url.includes('/players?'))return 180000;
+  if(url.includes('/teams'))return 300000;
   return 60000;
 }
 async function bdl(url){
