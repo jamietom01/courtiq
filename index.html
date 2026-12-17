@@ -306,10 +306,40 @@ button.primary{background:linear-gradient(120deg,#e1d4ff,#bda6f5)!important;colo
 .notice{border-radius:13px}
 @media(max-width:1050px){.playerTerminal{grid-template-columns:minmax(200px,.8fr) minmax(0,1.7fr)}.playerTerminal>.ptPanel:last-child{grid-column:1/-1}}
 @media(max-width:700px){.wrap{padding:13px 11px 38px}.playerTerminal{grid-template-columns:1fr;gap:10px}.playerTerminal>.ptPanel:last-child{grid-column:auto}.ptPanel{padding:14px!important}#leagueNav{overflow-x:auto;flex-wrap:nowrap}#leagueNav button{white-space:nowrap;padding:9px 12px}.appQuickNav{padding-bottom:13px}}
+
+.cqHero{display:grid;grid-template-columns:1.25fr .75fr;gap:30px;align-items:center;margin:10px 0 22px;padding:30px 32px;border:1px solid #3a3553;border-radius:23px;background:radial-gradient(ellipse at 82% 10%,#48366688,transparent 40%),linear-gradient(120deg,#191d2e,#101522 72%);box-shadow:0 18px 50px #0005;overflow:hidden;position:relative}
+.cqEyebrow{font-size:10px;font-weight:850;letter-spacing:.16em;color:#cbb8ff;display:flex;align-items:center;gap:9px}
+.cqPulse{width:7px;height:7px;border-radius:50%;background:#63e1ad;box-shadow:0 0 12px #63e1ad}
+.cqHero h1{font-size:clamp(29px,4vw,48px);line-height:1.06;letter-spacing:-.045em;margin:16px 0 12px;color:#f5f4ff}
+.cqHero h1 span{color:#c7b2ff}
+.cqHeroCopy p{max-width:530px;color:#aab3c8;font-size:14px;line-height:1.65;margin:0}
+.cqHeroActions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.cqHeroActions a{text-decoration:none;border-radius:11px;padding:11px 15px;font-size:12px;font-weight:800}
+.cqPrimaryAction{background:#d9caff;color:#191326}.cqPrimaryAction span{margin-left:12px}
+.cqSecondaryAction{border:1px solid #414963;color:#e4e7f2;background:#1b2232}
+.cqHeroFeatures{display:grid;gap:9px}
+.cqHeroFeatures>a{display:flex;align-items:center;gap:12px;text-decoration:none;color:#f3f2fb;padding:13px 14px;border:1px solid #303951;border-radius:13px;background:#171e2d}
+.cqFeatureIcon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#302747;color:#d7c4ff;font-size:18px}
+.cqHeroFeatures b{display:block;font-size:12px}.cqHeroFeatures small{display:block;color:#9ca7bd;font-size:10px;margin-top:3px}
+.cqArrow{margin-left:auto;color:#bda7f5}
+@media(max-width:760px){.cqHero{grid-template-columns:1fr;gap:20px;padding:23px 19px}.cqHero h1{font-size:34px}.cqHeroFeatures{grid-template-columns:1fr}.cqHeroActions a{flex:1;text-align:center}}
 </style>
 </head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="mark">C</div><div>COURTIQ<small>ALL-SPORTS INTELLIGENCE</small></div></div><div class="status" id="topStatus"><span class="dot"></span>LIVE DATA STATUS</div></header>
+<section class="cqHero" aria-label="COURTIQ sports intelligence introduction">
+ <div class="cqHeroCopy">
+  <div class="cqEyebrow"><span class="cqPulse"></span> YOUR SPORTS INTELLIGENCE CENTER</div>
+  <h1>See the game.<br><span>Understand the numbers.</span></h1>
+  <p>Research player performance, compare matchups and explore the data behind every angle — all in one place.</p>
+  <div class="cqHeroActions"><a href="#ptSearch" class="cqPrimaryAction">Explore players <span>↗</span></a><a href="#gamesPanel" class="cqSecondaryAction">View game center</a></div>
+ </div>
+ <div class="cqHeroFeatures">
+  <a href="#ptSearch"><span class="cqFeatureIcon">◎</span><span><b>Player research</b><small>Recent form and stat trends</small></span><span class="cqArrow">↗</span></a>
+  <a href="#gamesPanel"><span class="cqFeatureIcon">▦</span><span><b>Game center</b><small>Scores, schedules and matchups</small></span><span class="cqArrow">↗</span></a>
+  <a href="#projectionLab"><span class="cqFeatureIcon">✳</span><span><b>Projection lab</b><small>Transparent baseline analysis</small></span><span class="cqArrow">↗</span></a>
+ </div>
+</section>
 <nav id="leagueNav" aria-label="Sports leagues">
 <button class="active" data-league="nba">★ NBA</button>
 <button type="button" data-league="nfl">🏈 NFL</button>
