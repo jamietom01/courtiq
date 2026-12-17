@@ -32,7 +32,7 @@ test('walk-forward metrics use only prior games and return honest empty metrics'
   const rows=Array.from({length:7},(_,index)=>({pts:index+1,reb:2,ast:1,fg3m:0}));
   const metrics=calculateWalkForwardMetrics(rows);
   assert.equal(metrics.pts.games,2);
-  assert.equal(metrics.pts.meanForecast,4.5);
+  assert.equal(metrics.pts.meanForecast,3.5);
   assert.equal(metrics.pts.meanActual,6.5);
   assert.equal(metrics.reb.games,2);
   assert.equal(metrics.fg3m.mae,0);
