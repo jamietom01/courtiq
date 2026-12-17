@@ -196,11 +196,12 @@ http.createServer(async(req,res)=>{
     const id=parts[3],season=Number(url.searchParams.get('season')||new Date().getUTCFullYear());
     if(!/^\d+$/.test(id))return send(res,400,{error:'invalid_player_id'});
     if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear())return send(res,400,{error:'invalid_season'});
-    const result=await bdl('/v1/season_averages?season='+season+'&player_id='+id);
+    const params=new URLSearchParams({season:String(season),season_type:'regular',type:'base',per_page:'100'});params.append('player_ids[]',id);
+    const result=await bdl('/nba/v1/season_averages/general?'+params.toString());
     if(result.error)return send(res,result.status||502,result);
     const rows=Array.isArray(result.data)?result.data:[];
-    const fields=['season','player_id','games_played','games_started','min','pts','reb','oreb','dreb','ast','stl','blk','turnover','pf','fgm','fga','fg_pct','fg3m','fg3a','fg3_pct','ftm','fta','ft_pct'];
-    return send(res,200,{data:rows.map(row=>Object.fromEntries(fields.filter(key=>row[key]!==undefined&&row[key]!==null).map(key=>[key,row[key]]))),meta:{season,player_id:Number(id),source:'BALLDONTLIE season averages'}});
+    const data=rows.map(row=>{const stats=row.stats||{};return {season:row.season??season,player_id:row.player?.id??Number(id),games_played:stats.gp??stats.games_played??null,games_started:stats.gs??stats.games_started??null,min:stats.min??null,pts:stats.pts??null,reb:stats.reb??null,oreb:stats.oreb??null,dreb:stats.dreb??null,ast:stats.ast??null,stl:stats.stl??null,blk:stats.blk??null,turnover:stats.turnover??stats.tov??null,pf:stats.pf??null,fgm:stats.fgm??null,fga:stats.fga??null,fg_pct:stats.fg_pct??null,fg3m:stats.fg3m??null,fg3a:stats.fg3a??null,fg3_pct:stats.fg3_pct??null,ftm:stats.ftm??null,fta:stats.fta??null,ft_pct:stats.ft_pct??null};});
+    return send(res,200,{data,meta:{season,player_id:Number(id),source:'BALLDONTLIE season averages',season_type:'regular',count:data.length}});
   }
   if(url.pathname.startsWith('/api/players/')){
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
