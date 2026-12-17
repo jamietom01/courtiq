@@ -39,7 +39,7 @@ http.createServer(async(req,res)=>{
     if(search.length<2) return send(res,400,{error:'search_too_short',message:'Enter at least two characters.'});
     const result=await bdl('/players?search='+encodeURIComponent(search)+'&per_page=10');
     if(result.error) return send(res,result.status||502,result);
-    return send(res,200,{data:(result.data||[]).map(p=>({id:p.id,first_name:p.first_name,last_name:p.last_name,position:p.position,team:p.team?{abbreviation:p.team.abbreviation,full_name:p.team.full_name}:null})),meta:result.meta||{}});
+    return send(res,200,{data:(result.data||[]).map(p=>({id:p.id,first_name:p.first_name,last_name:p.last_name,position:p.position,team:p.team?{id:p.team.id,abbreviation:p.team.abbreviation,full_name:p.team.full_name}:null})),meta:result.meta||{}});
   }
   if(url.pathname==='/api/teams'){
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
