@@ -590,7 +590,7 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
 (function(){
  const el=id=>document.getElementById(id);
  if(!el("ptSearch"))return;
- let currentRows=[],currentStat="pts",currentPlayer=null,searchTimer=null,windowSize=5,teamById={},playerRequestId=0;
+ let currentRows=[],currentStat="pts",currentPlayer=null,searchTimer=null,windowSize=5,teamById={},playerRequestId=0,searchRequestId=0;
  const labels={pts:"Points",reb:"Rebounds",ast:"Assists",fg3m:"3-pointers",stl:"Steals",blk:"Blocks"};
  const fmt=v=>v===null||v===undefined||v===""?"—":Number.isFinite(Number(v))?Number(v).toFixed(1).replace(/\\.0$/,""):String(v);
  function render(){
@@ -642,32 +642,34 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
    let cursor=d.meta?.next_cursor||null,pages=1;
    while(all.length<20&&cursor&&pages<5){
     const next=await fetch("/api/players/"+encodeURIComponent(p.id)+"/games?season="+season+"&cursor="+encodeURIComponent(cursor),{cache:"no-store"});
-    const nd=await next.json();if(!next.ok)break;
+    const nd=await next.json();if(requestId!==playerRequestId)return;if(!next.ok)break;
     all=all.concat(Array.isArray(nd.data)?nd.data:[]);cursor=nd.meta?.next_cursor||null;pages++;
    }
    currentRows=all.slice().sort((a,b)=>new Date(b.game?.date||0)-new Date(a.game?.date||0)).slice(0,20);
    el("ptPlayerMeta").textContent=(p.team?.abbreviation||"NBA player")+" · Up to "+currentRows.length+" recent provider games";
    el("ptSearchStatus").textContent=currentRows.length?"Player loaded.":"No game logs returned for this player/season.";
    render();
-  }catch(e){el("ptSearchStatus").textContent=e.message;el("ptChart").innerHTML='<div class="ptEmpty">'+esc(e.message)+'<br>Advanced game-log access may depend on your data-provider subscription.</div>';el("ptGameRows").innerHTML='<tr><td colspan="5" class="ptEmpty">No game log available.</td></tr>';el("ptSampleCount").textContent="DATA UNAVAILABLE";}
+  }catch(e){if(requestId!==playerRequestId)return;el("ptSearchStatus").textContent=e.message;el("ptChart").innerHTML='<div class="ptEmpty">'+esc(e.message)+'<br>Advanced game-log access may depend on your data-provider subscription.</div>';el("ptGameRows").innerHTML='<tr><td colspan="5" class="ptEmpty">No game log available.</td></tr>';el("ptSampleCount").textContent="DATA UNAVAILABLE";}
  }
  async function search(){
+  const requestId=++searchRequestId;
   const q=el("ptSearch").value.trim(),out=el("ptSearchResults");
   if(q.length<2){out.innerHTML="";el("ptSearchStatus").textContent="Enter at least two letters.";return;}
   el("ptSearchStatus").textContent="Searching players…";
   try{
    const r=await fetch("/api/players?search="+encodeURIComponent(q),{cache:"no-store"}),d=await r.json();
+   if(requestId!==searchRequestId)return;
    if(!r.ok)throw new Error(d.message||d.error||"Player search unavailable.");
    const rows=Array.isArray(d.data)?d.data:[];
    out.innerHTML=rows.map(p=>'<button class="ptResult" data-pt-player="'+esc(p.id)+'"><b>'+esc([p.first_name,p.last_name].filter(Boolean).join(" "))+'</b><small>'+esc(p.team?.abbreviation||"NBA")+' · '+esc(p.position||"Position unavailable")+'</small></button>').join("")||'<div class="ptEmpty">No matching players found.</div>';
    el("ptSearchStatus").textContent=rows.length+" players found.";
    out.querySelectorAll("[data-pt-player]").forEach(b=>b.onclick=()=>{const p=rows.find(x=>String(x.id)===b.dataset.ptPlayer);if(p)choose(p);});
-  }catch(e){el("ptSearchStatus").textContent=e.message;out.innerHTML='<div class="ptEmpty">Live player search unavailable. Check provider access.</div>';}
+  }catch(e){if(requestId===searchRequestId){el("ptSearchStatus").textContent=e.message;out.innerHTML='<div class="ptEmpty">Live player search unavailable. Check provider access.</div>';}}
  }
  el("ptSearch").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(search,300);});
  /* Populate the research terminal on first visit instead of presenting an empty card. */
  el("ptSearch").value="Nikola Jokic";
- search().then(()=>{const first=el("ptSearchResults").querySelector("[data-pt-player]");if(first)first.click();});
+ const initialSearch=searchRequestId+1;search().then(()=>{if(initialSearch!==searchRequestId||el("ptSearch").value.trim()!=="Nikola Jokic")return;const first=el("ptSearchResults").querySelector("[data-pt-player]");if(first)first.click();});
  el("ptWindow").querySelectorAll("[data-pt-window]").forEach(b=>b.onclick=()=>{windowSize=Number(b.dataset.ptWindow);el("ptWindow").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();});
  el("ptLine").addEventListener("input",render);
  el("ptMarkets").querySelectorAll("[data-pt-stat]").forEach(b=>b.onclick=()=>{currentStat=b.dataset.ptStat;el("ptMarkets").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();});
