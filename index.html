@@ -323,7 +323,7 @@ button.primary{background:linear-gradient(120deg,#e1d4ff,#bda6f5)!important;colo
 .cqHeroFeatures b{display:block;font-size:12px}.cqHeroFeatures small{display:block;color:#9ca7bd;font-size:10px;margin-top:3px}
 .cqArrow{margin-left:auto;color:#bda7f5}
 @media(max-width:760px){.cqHero{grid-template-columns:1fr;gap:20px;padding:23px 19px}.cqHero h1{font-size:34px}.cqHeroFeatures{grid-template-columns:1fr}.cqHeroActions a{flex:1;text-align:center}}
-</style>
+.appQuickNav{position:sticky;top:0;z-index:30;background:rgba(9,11,19,.92);backdrop-filter:blur(14px);border-bottom:1px solid #252d40;margin:0 -4px 14px;padding:10px 4px 13px}.appQuickNav a{transition:background .16s ease,color .16s ease,transform .16s ease}.appQuickNav a:focus-visible{outline:2px solid #d8c4ff;outline-offset:3px}.appQuickNav a:active{transform:scale(.97)}details[open]>summary{color:#d8c4ff}#pickSummary,#projectionLab{scroll-margin-top:82px}</style>
 </head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="mark">C</div><div>COURTIQ<small>ALL-SPORTS INTELLIGENCE</small></div></div><div class="status" id="topStatus"><span class="dot"></span>LIVE DATA STATUS</div></header>
@@ -348,7 +348,7 @@ button.primary{background:linear-gradient(120deg,#e1d4ff,#bda6f5)!important;colo
 <button type="button" data-league="epl">⚽ Premier League</button>
 </nav>
 <nav class="appQuickNav" aria-label="Quick navigation">
-<a href="#featureBoard" class="quickActive">Today</a><a href="#ptSearch">Players</a><a href="#ptPlainInsight">Insights</a><a href="#gamesPanel">Games</a>
+<a href="#featureBoard" class="quickActive">Today</a><a href="#ptSearch">Props & Players</a><a href="#ptPlainInsight">Insights</a><a href="#gamesPanel">Games</a><a href="#pickSummary" data-open-details="advancedTools">Pick Journal</a><a href="#projectionLab" data-open-details="projectionDetails">Projection Lab</a>
 </nav>
 <section class="playerTerminal" id="playerTerminal">
  <aside class="ptPanel">
@@ -995,5 +995,10 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   finally{button.disabled=false;button.textContent="Run backtest";}
  });
 
+
+ document.querySelectorAll(".appQuickNav a[data-open-details]").forEach(link=>link.addEventListener("click",()=>{
+  const panel=document.querySelector("details."+link.dataset.openDetails);
+  if(panel)panel.open=true;
+ }));
 })();
 </script></body></html>
