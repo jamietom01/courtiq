@@ -951,12 +951,12 @@ renderPicks();
     const nd=await next.json();if(requestId!==playerRequestId)return;if(!next.ok)break;
     all=all.concat(Array.isArray(nd.data)?nd.data:[]);cursor=nd.meta?.next_cursor||null;pages++;
    }
+   const averageFields=["pts","reb","ast","stl","blk","fg3m","turnover"];
    const numericGameRows=all.filter(row=>row&&averageFields.some(key=>typeof row[key]==="number"&&Number.isFinite(row[key])));
    const datedRows=numericGameRows.filter(row=>row.game?.date&&Number.isFinite(Date.parse(row.game.date)));
    const newestFirst=datedRows.length?numericGameRows.slice().sort((a,b)=>Date.parse(b.game?.date||0)-Date.parse(a.game?.date||0)):numericGameRows.slice().reverse();
    currentRows=newestFirst.slice(0,20);
    let statsPlayer=p,seasonAverage=null,seasonAverageSource="";
-   const averageFields=["pts","reb","ast","stl","blk","fg3m","turnover"];
    const validGameRows=numericGameRows;
    if(validGameRows.length){
     seasonAverage={games_played:validGameRows.length};
