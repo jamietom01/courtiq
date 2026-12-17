@@ -1,1 +1,13 @@
-{"name":"courtiq","version":"1.0.0","private":true,"description":"COURTIQ basketball intelligence prototype","scripts":{"start":"node server.js"},"engines":{"node":">=20"}}
+{
+  "name": "courtiq",
+  "version": "1.0.0",
+  "private": true,
+  "description": "COURTIQ basketball intelligence prototype",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
