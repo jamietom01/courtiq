@@ -135,7 +135,8 @@ http.createServer(async(req,res)=>{
       const seen=new Set();
       const players=items.map(item=>{
         const refMatch=item.$ref&&item.$ref.match(/athletes\/(\d+)/);
-        const id=String(item.id||item.uid||refMatch&&refMatch[1]||'');
+        const numericId=String(item.id||'').match(/^\d+$/)||String(item.uid||'').match(/(?:^|~)a:(\d+)/)||refMatch||String(item.uid||'').match(/(\d+)$/);
+        const id=String(numericId?(numericId[1]||numericId[0]):'');
         const name=item.displayName||item.fullName||item.name||item.description||[item.firstName,item.lastName].filter(Boolean).join(' ');
         const position=item.position&&typeof item.position==='object'?(item.position.abbreviation||item.position.name):item.position||null;
         const team=item.team||item.teamName||null;
