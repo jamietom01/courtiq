@@ -70,7 +70,7 @@ http.createServer(async(req,res)=>{
     if(!process.env.BALLDONTLIE_API_KEY) return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const search=(url.searchParams.get('search')||'').trim().slice(0,80);
     if(search.length<2) return send(res,400,{error:'search_too_short',message:'Enter at least two characters.'});
-    const terms=search.split(/\\s+/).filter(Boolean);
+    const terms=search.split(/\s+/).filter(Boolean);
     const primary=await bdl('/players?search='+encodeURIComponent(search)+'&per_page=10');
     if(primary.error) return send(res,primary.status||502,primary);
     let players=Array.isArray(primary.data)?primary.data:[];
