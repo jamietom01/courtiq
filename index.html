@@ -198,7 +198,7 @@ button:disabled{opacity:.55;cursor:wait}
 .ptRecentTile.isUnder{background:#252e3a}
 .ptRecentTile b{display:block;font-size:20px;font-weight:900}
 .ptRecentTile small{display:block;font-size:10px;opacity:.8;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ptQuickStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.ptQuickStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
 .ptQuickStats>div{padding:10px;border:1px solid #303c4d;border-radius:11px;background:#111923}
 .ptQuickStats b{display:block;font-size:20px}
 .ptPlainInsight{margin-top:12px;padding:14px;border:1px solid #354253;border-radius:15px;background:linear-gradient(145deg,#182331,#111923)}
@@ -235,7 +235,7 @@ button:disabled{opacity:.55;cursor:wait}
  #playerTerminal>.ptPanel:last-child{grid-template-columns:repeat(2,minmax(0,1fr))}
  .ptRecentTiles{grid-template-columns:repeat(3,minmax(0,1fr))}
  .ptSpotlight{padding:13px}
- .ptSpotlightValue{font-size:48px}
+ .ptSpotlightValue{font-size:48px}.ptQuickStats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:600px){.playerTerminal{grid-template-columns:1fr}.ptChartPanel{grid-column:auto}.ptPanel{padding:13px}.ptName{font-size:18px}}
 </style>
@@ -709,7 +709,11 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   el("ptSpotlightHit").textContent=validLine&&decisions?hits+"/"+decisions:"—";
   const recent=currentRows.slice(0,6);
   el("ptRecentTiles").innerHTML=recent.length?recent.map(row=>{const v=statValue(row,currentStat),ok=v!==null,n=ok?Number(v):null,game=row.game||{},home=game.home_team?.abbreviation||"",away=game.visitor_team?.abbreviation||"",teamId=String(currentPlayer?.team?.id||""),homeId=String(game.home_team_id??game.home_team?.id??""),awayId=String(game.visitor_team_id??game.visitor_team?.id??""),opp=homeId===teamId?away:awayId===teamId?home:"",cls=!ok?"isMissing":validLine&&n>line?"isOver":validLine&&n===line?"isPush":validLine?"isUnder":"";return '<div class="ptRecentTile '+cls+'"><b>'+(ok?fmt(n):"—")+'</b><small>'+(game.date||"Game").slice(5,10)+(opp?" · "+esc(opp):"")+(validLine&&ok?(n>line?" · OVER":n===line?" · PUSH":" · UNDER"):"")+'</small></div>';}).join(""):'<div class="ptEmpty">No recent game results available.</div>';
-  el("ptQuickStats").innerHTML='<div><small>AVERAGE · L'+windowSize+'</small><b>'+(avg===null?"—":fmt(avg))+'</b></div><div><small>VALID GAMES</small><b>'+vals.length+'</b></div><div><small>MARKET</small><b>'+esc(labels[currentStat])+'</b></div>';
+  const lastSix=currentRows.slice(0,6).map(row=>statValue(row,currentStat)).filter(v=>v!==null&&Number.isFinite(v));
+  const sixOver=validLine?lastSix.filter(v=>v>line).length:0,sixPush=validLine?lastSix.filter(v=>v===line).length:0,sixUnder=validLine?lastSix.filter(v=>v<line).length:0;
+  let streakText="Set a line",streakNote="Enter a line to calculate the current streak.";
+  if(validLine&&lastSix.length){const first=lastSix[0]>line?"OVER":lastSix[0]<line?"UNDER":"PUSH";let count=0;for(const value of lastSix){const outcome=value>line?"OVER":value<line?"UNDER":"PUSH";if(outcome!==first)break;count++;}streakText=first==="PUSH"?"Push":first+" × "+count;streakNote="Current streak in the loaded game log."; }
+  el("ptQuickStats").innerHTML='<div><small>AVERAGE · L'+windowSize+'</small><b>'+(avg===null?"—":fmt(avg))+'</b></div><div><small>VALID GAMES</small><b>'+vals.length+'</b></div><div><small>LAST 6 RECORD</small><b>'+(validLine?(sixOver+"-"+sixUnder+(sixPush?"-"+sixPush:"")):"—")+'</b></div><div><small>CURRENT STREAK</small><b>'+esc(streakText)+'</b><small>'+esc(streakNote)+'</small></div>';
   const recent3=visibleRows.slice(0,Math.min(3,visibleRows.length)).map(r=>Number(statValue(r,currentStat))).filter(Number.isFinite);
   const earlier3=visibleRows.slice(3,6).map(r=>Number(statValue(r,currentStat))).filter(Number.isFinite);
   const recentAvg=recent3.length?recent3.reduce((a,b)=>a+b,0)/recent3.length:null;
