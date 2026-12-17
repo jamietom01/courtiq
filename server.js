@@ -149,7 +149,7 @@ http.createServer(async(req,res)=>{
   if(url.pathname.startsWith('/api/espn/players/')){
     const parts=url.pathname.split('/'),id=parts[4],kind=parts[5]||'profile';
     if(!/^\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
-    const season=Number(url.searchParams.get('season')||new Date().getUTCFullYear()+1);
+    const season=Number(url.searchParams.get('season')||new Date().getUTCFullYear());
     if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear()+1)return send(res,400,{error:'invalid_season'});
     try{
       if(kind==='stats'||kind==='games'){
