@@ -182,6 +182,21 @@ http.createServer(async(req,res)=>{
     }).sort((a,b)=>String(a.datetime||a.date).localeCompare(String(b.datetime||b.date)));
     return send(res,200,{data:games,meta:{...(result.meta||{}),totalReturned:games.length,date,end_date:endDate,sport}});
   }
+  if(url.pathname.startsWith('/api/games/')&&url.pathname.endsWith('/box-score')){
+    if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
+    const id=url.pathname.split('/')[3];
+    if(!/^\\d+$/.test(id))return send(res,400,{error:'invalid_game_id'});
+    const params=new URLSearchParams({per_page:'100'});params.append('game_ids[]',id);
+    const result=await bdl('/stats?'+params.toString());
+    if(result.error)return send(res,result.status||502,result);
+    const fields=['id','min','pts','reb','oreb','dreb','ast','stl','blk','turnover','pf','fgm','fga','fg_pct','fg3m','fg3a','fg3_pct','ftm','fta','ft_pct'];
+    const rows=(Array.isArray(result.data)?result.data:[]).map(row=>({
+      player:row.player?{id:row.player.id,first_name:row.player.first_name,last_name:row.player.last_name,position:row.player.position}:null,
+      team:row.team?{id:row.team.id,abbreviation:row.team.abbreviation,full_name:row.team.full_name}:null,
+      ...Object.fromEntries(fields.filter(key=>row[key]!==undefined&&row[key]!==null).map(key=>[key,row[key]]))
+    }));
+    return send(res,200,{data:rows,meta:{game_id:Number(id),count:rows.length,source:'BALLDONTLIE player game stats',note:rows.length?'Provider returned player game statistics.':'No player box-score rows were returned for this game.'}});
+  }
   if(url.pathname.startsWith('/api/games/')&&url.pathname.endsWith('/projected-lineups')){
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const id=url.pathname.split('/')[3];
