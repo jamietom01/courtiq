@@ -170,6 +170,28 @@ http.createServer(async(req,res)=>{
             stl:numberFrom(values.STL),blk:numberFrom(values.BLK),turnover:numberFrom(values.TO),
             fg_pct:numberFrom(values['FG%']),fg3_pct:numberFrom(values['3P%']),ft_pct:numberFrom(values['FT%'])
           }].filter(row=>row.games_played!==null);
+          if(!normalized.length){
+            const logData=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/gamelog?season='+season);
+            const logCategories=Array.isArray(logData.categories)&&logData.categories.length?logData.categories:(Array.isArray(logData.seasonTypes)?logData.seasonTypes.flatMap(type=>type.categories||[]):[]);
+            const rowsById=new Map();
+            for(const logCategory of logCategories){
+              const logLabels=(logCategory.labels||logData.labels||[]).map(label=>String(label).toUpperCase());
+              for(const item of (logCategory.events||[])){
+                const raw=Array.isArray(item.stats)?item.stats:[];
+                const statValues={};logLabels.forEach((label,index)=>statValues[label]=raw[index]??null);
+                const numberFromLog=value=>{if(value===null||value===undefined||value==='')return null;const match=String(value).match(/^-?\\d+(?:\\.\\d+)?/);return match?Number(match[0]):null;};
+                const field=(...keys)=>{for(const key of keys){if(statValues[key]!==undefined)return numberFromLog(statValues[key]);}return null;};
+                const row={pts:field('PTS','POINTS'),reb:field('REB','REBOUNDS'),ast:field('AST','ASSISTS'),stl:field('STL','STEALS'),blk:field('BLK','BLOCKS'),turnover:field('TO','TOV','TURNOVERS'),min:field('MIN','MINUTES')};
+                const key=String(item.eventId||JSON.stringify(row));
+                if(!rowsById.has(key)&&typeof row.pts==='number'&&typeof row.reb==='number'&&typeof row.ast==='number')rowsById.set(key,row);
+              }
+            }
+            const gameRows=[...rowsById.values()];
+            if(gameRows.length){
+              const average=key=>{const values=gameRows.map(row=>row[key]).filter(value=>typeof value==='number'&&Number.isFinite(value));return values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;};
+              normalized=[{season,games_played:gameRows.length,games_started:null,min:average('min'),pts:average('pts'),reb:average('reb'),ast:average('ast'),stl:average('stl'),blk:average('blk'),turnover:average('turnover'),fg_pct:null,fg3_pct:null,ft_pct:null}];
+            }
+          }
         }else{
           const events=data.events&&typeof data.events==='object'?data.events:{};
           const seasonTypes=Array.isArray(data.seasonTypes)?data.seasonTypes:[];
