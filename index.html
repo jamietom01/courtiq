@@ -203,7 +203,7 @@ button:disabled{opacity:.55;cursor:wait}
   <div class="ptHit" id="ptHitRate">—</div>
   <div class="ptMeta" id="ptHitDetail">Select a player with available game logs.</div>
   <div class="ptMini"><div><span class="ptMeta">Average</span><b id="ptAverage">—</b></div><div><span class="ptMeta">Games</span><b id="ptGames">—</b></div></div>
-  <p class="ptMeta" style="margin-top:14px">Historical results only. Not a prediction or guarantee. Missing provider data is never treated as zero.</p>
+  <div class="ptLog" style="margin-top:16px"><div class="ptTitle">MATCHUP SNAPSHOT</div><div class="ptMini"><div><span class="ptMeta">Opponent</span><b id="ptOpponent">—</b></div><div><span class="ptMeta">Home / Away</span><b id="ptVenue">—</b></div></div><div class="ptMeta" id="ptMatchupNote" style="margin-top:9px">Opponent context appears when game records include matchup details.</div></div><p class="ptMeta" style="margin-top:14px">Historical results only. Not a prediction or guarantee. Missing provider data is never treated as zero.</p>
  </aside>
 </section>\n<section id="featureBoard">
 <div class="card" id="featuredGame"><div class="eyebrow">COURTIQ · LIVE GAME CENTER</div><div class="empty">Loading today's NBA scoreboard…</div></div>
@@ -603,6 +603,15 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   el("ptHitDetail").textContent=validLine&&vals.length?"Games above "+line+" "+labels[currentStat]:"Enter a line to calculate historical results.";
   el("ptAverage").textContent=avg===null?"—":fmt(avg);
   el("ptGames").textContent=vals.length||"—";
+  const games=visibleRows.map(x=>x.game||{}), latest=games.find(g=>g.home_team||g.visitor_team);
+  const playerTeam=currentPlayer?.team?.abbreviation||"";
+  const opp=latest?(latest.home_team?.abbreviation===playerTeam?latest.visitor_team?.abbreviation:latest.visitor_team?.abbreviation===playerTeam?latest.home_team?.abbreviation:""):"";
+  el("ptOpponent").textContent=opp||"—";
+  const venue=latest?(latest.home_team?.abbreviation===playerTeam?"HOME":latest.visitor_team?.abbreviation===playerTeam?"AWAY":"—"):"—";
+  el("ptVenue").textContent=venue;
+  const known=visibleRows.filter(x=>x.game?.home_team&&x.game?.visitor_team);
+  const home=known.filter(x=>x.game.home_team?.abbreviation===playerTeam),away=known.filter(x=>x.game.visitor_team?.abbreviation===playerTeam);
+  el("ptMatchupNote").textContent=known.length?(home.length+" home · "+away.length+" away games in selected sample. Opponent labels use provider game records."): "Opponent details aren't included in the available game feed.";
   el("ptChart").innerHTML=currentRows.length?visibleRows.map(row=>{
    const v=row[currentStat],ok=v!==null&&v!==undefined&&Number.isFinite(Number(v)),n=ok?Number(v):0;
    const pass=validLine&&ok&&n>line;
