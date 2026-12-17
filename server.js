@@ -232,6 +232,7 @@ http.createServer(async(req,res)=>{
         period:g.period??null,time:g.time??null,postponed:Boolean(g.postponed),
         home_team:g.home_team?.full_name||'TBD',visitor_team:g.visitor_team?.full_name||'TBD',
         home_score:g.home_team_score??null,visitor_score:g.visitor_team_score??null,
+        venue:g.venue?.name||g.venue_name||g.venue||null,
         home_quarters:[g.home_q1,g.home_q2,g.home_q3,g.home_q4,g.home_ot1,g.home_ot2,g.home_ot3].filter(v=>v!==undefined&&v!==null),
         visitor_quarters:[g.visitor_q1,g.visitor_q2,g.visitor_q3,g.visitor_q4,g.visitor_ot1,g.visitor_ot2,g.visitor_ot3].filter(v=>v!==undefined&&v!==null)
       })),
