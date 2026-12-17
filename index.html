@@ -207,6 +207,7 @@ button:disabled{opacity:.55;cursor:wait}
   <div class="ptMeta" id="ptHitDetail">Select a player with available game logs.</div>
   <div class="ptMini"><div><span class="ptMeta">Average</span><b id="ptAverage">—</b></div><div><span class="ptMeta">Games</span><b id="ptGames">—</b></div></div>
   <div class="ptLog" style="margin-top:16px"><div class="ptTitle">MATCHUP SNAPSHOT</div><div class="ptMini"><div><span class="ptMeta">Opponent</span><b id="ptOpponent">—</b></div><div><span class="ptMeta">Home / Away</span><b id="ptVenue">—</b></div></div><div class="ptMeta" id="ptMatchupNote" style="margin-top:9px">Opponent context appears when game records include matchup details.</div><div class="ptMeta" id="ptVenueSplit" style="margin-top:10px">Home / away stat split appears when venue data is available.</div><div class="ptMeta" id="ptRestContext" style="margin-top:7px">Recent schedule spacing appears when game dates are available.</div>
+  <div class="ptLog" style="margin-top:14px"><div class="row"><span class="ptTitle">MODEL CHECK · WALK-FORWARD</span><button type="button" class="secondary" id="ptRunBacktest">Run backtest</button></div><div class="ptMeta" id="ptBacktestResult" aria-live="polite">Test a simple last-five-game baseline against completed games. Historical validation only.</div></div>
   <div class="ptOpponentSplits" id="ptOpponentSplits" style="margin-top:12px;padding:12px;border:1px solid var(--line,#263448);border-radius:12px;background:rgba(120,140,170,.06)">
    <div style="font-size:11px;font-weight:800;letter-spacing:.08em;margin-bottom:8px">PLAYER PRODUCTION BY OPPONENT</div>
    <div class="ptMeta">Opponent averages appear when the game log identifies both teams.</div>
@@ -699,5 +700,20 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
  el("ptWindow").querySelectorAll("[data-pt-window]").forEach(b=>b.onclick=()=>{windowSize=Number(b.dataset.ptWindow);el("ptWindow").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();});
  el("ptLine").addEventListener("input",render);
  el("ptMarkets").querySelectorAll("[data-pt-stat]").forEach(b=>b.onclick=()=>{currentStat=b.dataset.ptStat;el("ptMarkets").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();});
+ el("ptRunBacktest").addEventListener("click",async()=>{
+  const out=el("ptBacktestResult"),button=el("ptRunBacktest");
+  if(!currentPlayer){out.textContent="Select a player first.";return;}
+  button.disabled=true;button.textContent="Testing…";out.textContent="Testing against completed provider game logs…";
+  try{
+   const season=(new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1);
+   const response=await fetch("/api/players/"+encodeURIComponent(currentPlayer.id)+"/backtest?season="+season,{cache:"no-store"}),payload=await response.json();
+   if(!response.ok)throw new Error(payload.message||payload.error||"Backtest unavailable.");
+   const labels={pts:"POINTS",reb:"REBOUNDS",ast:"ASSISTS",fg3m:"3-POINTERS"};
+   const rows=Object.entries(payload.data||{}).map(([key,value])=>'<tr><td>'+labels[key]+'</td><td>'+value.games+'</td><td>'+(value.mae===null?"—":value.mae.toFixed(2))+'</td><td>'+(value.rmse===null?"—":value.rmse.toFixed(2))+'</td><td>'+(value.bias===null?"—":(value.bias>0?"+":"")+value.bias.toFixed(2))+'</td></tr>').join("");
+   out.innerHTML='<div class="ptMeta" style="margin:8px 0">SEASON '+esc(String(season))+' · '+esc(String(payload.meta?.backtestGames||0))+' TEST GAMES · '+esc(String(payload.meta?.records||0))+' RECORDS</div><div class="tablebox"><table class="table"><thead><tr><th>Market</th><th>N</th><th>MAE ↓</th><th>RMSE ↓</th><th>Bias</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="ptMeta" style="margin-top:9px">'+esc(payload.meta?.method||"")+'</p><p class="ptMeta">'+esc(payload.meta?.limitations||"")+'</p>';
+  }catch(error){out.textContent=error.message;}
+  finally{button.disabled=false;button.textContent="Run backtest";}
+ });
+
 })();
 </script></body></html>
