@@ -588,7 +588,7 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
 (function(){
  const el=id=>document.getElementById(id);
  if(!el("ptSearch"))return;
- let currentRows=[],currentStat="pts",currentPlayer=null,searchTimer=null,windowSize=5;
+ let currentRows=[],currentStat="pts",currentPlayer=null,searchTimer=null,windowSize=5,teamById={};
  const labels={pts:"Points",reb:"Rebounds",ast:"Assists",fg3m:"3-pointers",stl:"Steals",blk:"Blocks"};
  const fmt=v=>v===null||v===undefined||v===""?"—":Number.isFinite(Number(v))?Number(v).toFixed(1).replace(/\\.0$/,""):String(v);
  function render(){
@@ -603,21 +603,23 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   el("ptHitDetail").textContent=validLine&&vals.length?"Games above "+line+" "+labels[currentStat]:"Enter a line to calculate historical results.";
   el("ptAverage").textContent=avg===null?"—":fmt(avg);
   el("ptGames").textContent=vals.length||"—";
-  const games=visibleRows.map(x=>x.game||{}), latest=games.find(g=>g.home_team||g.visitor_team);
-  const playerTeam=currentPlayer?.team?.abbreviation||"";
-  const opp=latest?(latest.home_team?.abbreviation===playerTeam?latest.visitor_team?.abbreviation:latest.visitor_team?.abbreviation===playerTeam?latest.home_team?.abbreviation:""):"";
-  el("ptOpponent").textContent=opp||"—";
-  const venue=latest?(latest.home_team?.abbreviation===playerTeam?"HOME":latest.visitor_team?.abbreviation===playerTeam?"AWAY":"—"):"—";
-  el("ptVenue").textContent=venue;
-  const known=visibleRows.filter(x=>x.game?.home_team&&x.game?.visitor_team);
-  const home=known.filter(x=>x.game.home_team?.abbreviation===playerTeam),away=known.filter(x=>x.game.visitor_team?.abbreviation===playerTeam);
+  const playerTeam=currentPlayer?.team?.abbreviation||"",playerTeamId=String(currentPlayer?.team?.id||"");
+  const games=visibleRows.map(x=>x.game||{});
+  const opponentFor=g=>{const homeId=String(g.home_team_id??g.home_team?.id??""),awayId=String(g.visitor_team_id??g.visitor_team?.id??"");const oid=homeId===playerTeamId?awayId:awayId===playerTeamId?homeId:"";return homeId===playerTeamId?(g.visitor_team?.abbreviation||teamById[oid]?.abbreviation||""):awayId===playerTeamId?(g.home_team?.abbreviation||teamById[oid]?.abbreviation||""):"";};
+  const latest=games.find(g=>opponentFor(g));
+  el("ptOpponent").textContent=latest?opponentFor(latest):"—";
+  const isHome=g=>String(g.home_team_id??g.home_team?.id??"")===playerTeamId||g.home_team?.abbreviation===playerTeam;
+  const isAway=g=>String(g.visitor_team_id??g.visitor_team?.id??"")===playerTeamId||g.visitor_team?.abbreviation===playerTeam;
+  el("ptVenue").textContent=latest?(isHome(latest)?"HOME":isAway(latest)?"AWAY":"—"):"—";
+  const known=visibleRows.filter(x=>isHome(x.game||{})||isAway(x.game||{}));
+  const home=known.filter(x=>isHome(x.game||{})),away=known.filter(x=>isAway(x.game||{}));
   el("ptMatchupNote").textContent=known.length?(home.length+" home · "+away.length+" away games in selected sample. Opponent labels use provider game records."): "Opponent details aren't included in the available game feed.";
   el("ptChart").innerHTML=currentRows.length?visibleRows.map(row=>{
    const v=row[currentStat],ok=v!==null&&v!==undefined&&Number.isFinite(Number(v)),n=ok?Number(v):0;
    const pass=validLine&&ok&&n>line;
    return '<div class="ptBarRow"><span>'+esc((row.game?.date||"").slice(5,10)||"Game")+'</span><div class="ptBarTrack" style="--line-position:'+(validLine?Math.min(100,line/max*100):100)+'%"><div class="ptBarFill '+(validLine&&!pass&&ok?'miss':'')+'" style="width:'+(ok?Math.min(100,n/max*100):0)+'%"></div></div><b>'+ (ok?fmt(n):"—")+'</b></div>';
   }).join(""):'<div class="ptEmpty">No game statistics were returned for this player. Check provider coverage or try another player.</div>';
-  el("ptGameRows").innerHTML=currentRows.length?currentRows.slice(0,10).map(row=>'<tr><td>'+esc((row.game?.date||"").slice(0,10)||"—")+'</td><td>'+esc(row.opponent?.abbreviation||row.team?.abbreviation||"—")+'</td><td>'+esc(fmt(row.pts))+'</td><td>'+esc(fmt(row.reb))+'</td><td>'+esc(fmt(row.ast))+'</td></tr>').join(""):'<tr><td colspan="5" class="ptEmpty">No provider game logs available.</td></tr>';
+  el("ptGameRows").innerHTML=currentRows.length?currentRows.slice(0,10).map(row=>{const g=row.game||{};return '<tr><td>'+esc((g.date||"").slice(0,10)||"—")+'</td><td>'+esc(opponentFor(g)||row.opponent?.abbreviation||"—")+'</td><td>'+esc(fmt(row.pts))+'</td><td>'+esc(fmt(row.reb))+'</td><td>'+esc(fmt(row.ast))+'</td></tr>';}).join(""):'<tr><td colspan="5" class="ptEmpty">No provider game logs available.</td></tr>';
  }
  async function choose(p){
   currentPlayer=p;currentRows=[];el("ptPlayerName").textContent=[p.first_name,p.last_name].filter(Boolean).join(" ");
@@ -625,6 +627,7 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   el("ptPlayerMeta").textContent=(p.team?.abbreviation||"NBA player")+" · Loading recent games…";
   el("ptSearchStatus").textContent="Loading player game log…";el("ptChart").innerHTML='<div class="ptEmpty">Loading provider game statistics…</div>';
   try{
+   if(!Object.keys(teamById).length){const tr=await fetch("/api/teams",{cache:"no-store"});if(tr.ok){const td=await tr.json();(td.data||[]).forEach(t=>teamById[String(t.id)]=t);}}
    const season=(new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1);
    const r=await fetch("/api/players/"+encodeURIComponent(p.id)+"/games?season="+season,{cache:"no-store"}),d=await r.json();
    if(!r.ok)throw new Error(d.message||d.error||"Game logs unavailable.");
