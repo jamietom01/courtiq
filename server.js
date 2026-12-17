@@ -2,7 +2,7 @@ const http=require('http');
 const fs=require('fs');
 const path=require('path');
 const PORT=process.env.PORT||3000;
-const API='https://api.balldontlie.io/v1';
+const API='https://api.balldontlie.io/nba/v1';
 const send=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
 // Short server-side caching and in-flight request sharing reduce duplicate provider calls.
 const providerCache=new Map();
@@ -30,7 +30,7 @@ async function bdl(url){
   const task=(async()=>{
     try {
       const isMultiSport=['/nfl/','/mlb/','/nhl/','/epl/'].some(prefix=>url.startsWith(prefix));
-      const providerUrl=isMultiSport?'https://api.balldontlie.io'+url:API+url;
+      const providerUrl=(isMultiSport||url.startsWith('/nba/v1/'))?'https://api.balldontlie.io'+url:API+url;
       const response=await fetch(providerUrl,{headers:{Authorization:key},signal:AbortSignal.timeout(15000)});
       if(!response.ok){
         const retryAfter=response.headers.get('retry-after')||null;
