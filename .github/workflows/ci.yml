@@ -38,3 +38,6 @@ jobs:
           if (!checked) throw new Error('No inline JavaScript found');
           console.log(`Validated ${checked} inline JavaScript block(s).`);
           NODE
+
+      - name: Run data calculation tests
+        run: npm test
