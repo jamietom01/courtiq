@@ -206,7 +206,11 @@ button:disabled{opacity:.55;cursor:wait}
   <div class="ptHit" id="ptHitRate">—</div>
   <div class="ptMeta" id="ptHitDetail">Select a player with available game logs.</div>
   <div class="ptMini"><div><span class="ptMeta">Average</span><b id="ptAverage">—</b></div><div><span class="ptMeta">Games</span><b id="ptGames">—</b></div></div>
-  <div class="ptLog" style="margin-top:16px"><div class="ptTitle">MATCHUP SNAPSHOT</div><div class="ptMini"><div><span class="ptMeta">Opponent</span><b id="ptOpponent">—</b></div><div><span class="ptMeta">Home / Away</span><b id="ptVenue">—</b></div></div><div class="ptMeta" id="ptMatchupNote" style="margin-top:9px">Opponent context appears when game records include matchup details.</div><div class="ptMeta" id="ptVenueSplit" style="margin-top:10px">Home / away stat split appears when venue data is available.</div><div class="ptMeta" id="ptRestContext" style="margin-top:7px">Recent schedule spacing appears when game dates are available.</div></div><p class="ptMeta" style="margin-top:14px">Historical results only. Not a prediction or guarantee. Missing provider data is never treated as zero.</p>
+  <div class="ptLog" style="margin-top:16px"><div class="ptTitle">MATCHUP SNAPSHOT</div><div class="ptMini"><div><span class="ptMeta">Opponent</span><b id="ptOpponent">—</b></div><div><span class="ptMeta">Home / Away</span><b id="ptVenue">—</b></div></div><div class="ptMeta" id="ptMatchupNote" style="margin-top:9px">Opponent context appears when game records include matchup details.</div><div class="ptMeta" id="ptVenueSplit" style="margin-top:10px">Home / away stat split appears when venue data is available.</div><div class="ptMeta" id="ptRestContext" style="margin-top:7px">Recent schedule spacing appears when game dates are available.</div>
+  <div class="ptOpponentSplits" id="ptOpponentSplits" style="margin-top:12px;padding:12px;border:1px solid var(--line,#263448);border-radius:12px;background:rgba(120,140,170,.06)">
+   <div style="font-size:11px;font-weight:800;letter-spacing:.08em;margin-bottom:8px">PLAYER PRODUCTION BY OPPONENT</div>
+   <div class="ptMeta">Opponent averages appear when the game log identifies both teams.</div>
+  </div></div><p class="ptMeta" style="margin-top:14px">Historical results only. Not a prediction or guarantee. Missing provider data is never treated as zero.</p>
  </aside>
 </section>\n<section id="featureBoard">
 <div class="card" id="featuredGame"><div class="eyebrow">COURTIQ · LIVE GAME CENTER</div><div class="empty">Loading today's NBA scoreboard…</div></div>
@@ -625,6 +629,10 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   const dated=visibleRows.map(x=>new Date(x.game?.date||"")).filter(d=>Number.isFinite(d.getTime())).sort((a,b)=>b-a);
   const gap=dated.length>1?Math.round((dated[0]-dated[1])/86400000):null;
   el("ptRestContext").textContent=gap!==null?"RECENT SCHEDULE · "+gap+" days between the two latest recorded games":"Recent schedule spacing unavailable from the returned game dates.";
+  const opponentGroups={};
+  visibleRows.forEach(row=>{const opp=opponentFor(row.game||{})||row.opponent?.abbreviation||"";const value=row[currentStat];if(!opp||value===null||value===undefined||!Number.isFinite(Number(value)))return;(opponentGroups[opp]??=[]).push(Number(value));});
+  const opponentRows=Object.entries(opponentGroups).map(([name,arr])=>({name,count:arr.length,avg:arr.reduce((a,b)=>a+b,0)/arr.length})).sort((a,b)=>b.count-a.count||b.avg-a.avg).slice(0,5);
+  el("ptOpponentSplits").innerHTML='<div style="font-size:11px;font-weight:800;letter-spacing:.08em;margin-bottom:8px">PLAYER PRODUCTION BY OPPONENT · '+esc(labels[currentStat].toUpperCase())+'</div>'+(opponentRows.length?opponentRows.map(x=>'<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid rgba(130,150,180,.15)"><span>'+esc(x.name)+' <small style="opacity:.7">'+x.count+' game'+(x.count===1?'':'s')+'</small></span><b>'+x.avg.toFixed(1)+' avg</b></div>').join(''):'<div class="ptMeta">Opponent-specific averages unavailable in the returned game logs. No defensive ranking is inferred.</div>');
   el("ptChart").innerHTML=currentRows.length?visibleRows.map(row=>{
    const v=row[currentStat],ok=v!==null&&v!==undefined&&Number.isFinite(Number(v)),n=ok?Number(v):0;
    const pass=validLine&&ok&&n>line,push=validLine&&ok&&n===line;
