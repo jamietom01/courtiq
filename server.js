@@ -201,13 +201,14 @@ http.createServer(async(req,res)=>{
           for(const category of logCategories){
             const labels=(category.labels||data.labels||[]).map(label=>String(label).toUpperCase());
             for(const item of (category.events||[])){
-              const meta=events[String(item.eventId)]||{};
+              const eventId=String(item.eventId||item.id||'');
+              const meta=events[eventId]||Object.values(events).find(event=>event&&String(event.id||event.eventId||event.uid||'').split('/').pop()===eventId)||item.event||{};
               const raw=Array.isArray(item.stats)?item.stats:[];
               const values={};labels.forEach((label,index)=>values[label]=raw[index]??null);
               const three=String(values['3PT']||'').match(/^(\d+)/);
               const field=(...keys)=>{for(const key of keys){if(values[key]!==undefined)return numberFrom(values[key]);}return null;};
               const opponent=meta.opponent&&typeof meta.opponent==='object'?meta.opponent:{};
-              const date=meta.gameDate||meta.date||meta.eventDate||meta.startDate||meta.startTime||meta.competitions?.[0]?.date||item.gameDate||item.date||item.eventDate||item.startDate||null;
+              const date=meta.gameDate||meta.date||meta.eventDate||meta.startDate||meta.startTime||meta.competitions?.[0]?.date||meta.event?.date||meta.competitions?.[0]?.competitors?.[0]?.date||item.gameDate||item.date||item.eventDate||item.startDate||item.event?.date||null;
               const row={
                 id:String(item.eventId||meta.id||''),
                 min:field('MIN','MINUTES'),pts:field('PTS','POINTS'),reb:field('REB','REBOUNDS'),
