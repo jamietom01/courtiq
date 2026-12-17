@@ -677,10 +677,16 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   select.innerHTML='<option value="">Choose target opponent</option>'+teams.map(t=>'<option value="'+esc(t.abbreviation||t.full_name)+'">'+esc(t.abbreviation||t.full_name)+'</option>').join("");
   if(teams.some(t=>(t.abbreviation||t.full_name)===previous))select.value=previous;
  }
+ function opponentAbbr(row){
+  const game=row.game||{},teamId=String(currentPlayer?.team?.id||""),homeId=String(game.home_team_id??game.home_team?.id??""),awayId=String(game.visitor_team_id??game.visitor_team?.id??"");
+  const opponentId=homeId===teamId?awayId:awayId===teamId?homeId:"";
+  const opponent=homeId===teamId?game.visitor_team:awayId===teamId?game.home_team:null;
+  return opponent?.abbreviation||teamById[opponentId]?.abbreviation||"";
+ }
  function updateMatchupProjection(){
   const target=el("ptTargetOpponent").value,rows=currentRows.slice(0,windowSize),base=rows.map(x=>Number(x[currentStat])).filter(Number.isFinite);
   if(!target||!base.length){el("ptMatchupProjection").textContent="Choose a target opponent and load game logs to calculate a baseline.";return;}
-  const against=rows.filter(x=>[x.opponent?.abbreviation,x.game?.visitor_team?.abbreviation,x.game?.home_team?.abbreviation].includes(target)).map(x=>Number(x[currentStat])).filter(Number.isFinite);
+  const against=rows.filter(x=>opponentAbbr(x)===target).map(x=>Number(x[currentStat])).filter(Number.isFinite);
   const avg=base.reduce((a,b)=>a+b,0)/base.length,opp=against.length?against.reduce((a,b)=>a+b,0)/against.length:null,adjusted=against.length>=2?avg*.75+opp*.25:avg;
   el("ptMatchupProjection").textContent="Recent baseline "+avg.toFixed(1)+(opp===null?" · No prior matchup rows found.":" · "+target+" sample "+opp.toFixed(1)+" across "+against.length+" games")+" · Adjusted baseline "+adjusted.toFixed(1)+(against.length>=2?" (75% recent / 25% opponent history).":" (opponent adjustment withheld: fewer than 2 prior games).")+" Descriptive estimate, not a probability.";
  }
