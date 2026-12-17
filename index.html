@@ -206,6 +206,7 @@ button:disabled{opacity:.55;cursor:wait}
   <div class="ptHit" id="ptHitRate">—</div>
   <div class="ptMeta" id="ptHitDetail">Select a player with available game logs.</div>
   <div class="ptMini"><div><span class="ptMeta">Average</span><b id="ptAverage">—</b></div><div><span class="ptMeta">Games</span><b id="ptGames">—</b></div></div>
+  <div class="ptLog" style="margin-top:12px;padding:10px;border:1px solid var(--line,#263448);border-radius:12px;background:rgba(120,140,170,.06)"><div class="ptTitle">CONSISTENCY CHECK</div><div class="ptMeta" id="ptConsistency" aria-live="polite">Consistency metrics appear when game logs are available.</div></div>
   <div class="ptLog" style="margin-top:16px"><div class="ptTitle">MATCHUP SNAPSHOT</div><div class="ptMini"><div><span class="ptMeta">Opponent</span><b id="ptOpponent">—</b></div><div><span class="ptMeta">Home / Away</span><b id="ptVenue">—</b></div></div><div class="ptMeta" id="ptMatchupNote" style="margin-top:9px">Opponent context appears when game records include matchup details.</div><div class="ptMeta" id="ptVenueSplit" style="margin-top:10px">Home / away stat split appears when venue data is available.</div><div class="ptMeta" id="ptRestContext" style="margin-top:7px">Recent schedule spacing appears when game dates are available.</div>
   <div class="ptLog" style="margin-top:14px"><div class="row"><span class="ptTitle">MODEL CHECK · WALK-FORWARD</span><button type="button" class="secondary" id="ptRunBacktest">Run backtest</button></div><div class="ptMeta" id="ptBacktestResult" aria-live="polite">Test a simple last-five-game baseline against completed games. Historical validation only.</div></div>
   <div class="ptOpponentSplits" id="ptOpponentSplits" style="margin-top:12px;padding:12px;border:1px solid var(--line,#263448);border-radius:12px;background:rgba(120,140,170,.06)">
@@ -619,6 +620,11 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   el("ptHitDetail").textContent=validLine&&vals.length?("Over "+line+" "+labels[currentStat]+" · "+hits+" over · "+(decisions-hits)+" under"+(pushes?" · "+pushes+" push"+(pushes===1?"":"es"):"")+" · "+decisions+" decisions"+sampleNote+". Historical results only; not a prediction."):"Enter a line to calculate historical results.";
   el("ptAverage").textContent=avg===null?"—":fmt(avg);
   el("ptGames").textContent=vals.length||"—";
+  const sorted=vals.slice().sort((a,b)=>a-b),median=sorted.length?(sorted.length%2?sorted[(sorted.length-1)/2]:(sorted[sorted.length/2-1]+sorted[sorted.length/2])/2):null;
+  const variance=vals.length>1?vals.reduce((sum,value)=>sum+Math.pow(value-avg,2),0)/(vals.length-1):null;
+  const sd=variance===null?null:Math.sqrt(variance),cv=sd!==null&&avg!==0?sd/Math.abs(avg)*100:null;
+  const spread=sorted.length?fmt(sorted[0])+"–"+fmt(sorted[sorted.length-1]):"—";
+  el("ptConsistency").textContent=vals.length<2?"Need at least two valid games for a consistency estimate.":("Median "+fmt(median)+" · Range "+spread+" · Sample SD "+fmt(sd)+(cv===null?"":" · Variability "+cv.toFixed(0)+"% of average")+". Descriptive recent-game variation, not a probability or confidence rating.");
   const playerTeam=currentPlayer?.team?.abbreviation||"",playerTeamId=String(currentPlayer?.team?.id||"");
   const games=visibleRows.map(x=>x.game||{});
   const opponentFor=g=>{const homeId=String(g.home_team_id??g.home_team?.id??""),awayId=String(g.visitor_team_id??g.visitor_team?.id??"");const oid=homeId===playerTeamId?awayId:awayId===playerTeamId?homeId:"";return homeId===playerTeamId?(g.visitor_team?.abbreviation||teamById[oid]?.abbreviation||""):awayId===playerTeamId?(g.home_team?.abbreviation||teamById[oid]?.abbreviation||""):"";};
