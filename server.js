@@ -155,7 +155,18 @@ http.createServer(async(req,res)=>{
       if(kind==='stats'||kind==='games'){
         const suffix=kind==='stats'?'stats':'gamelog';
         const data=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/'+suffix+'?season='+season+(kind==='stats'?'&seasontype=2':''));
-        if(kind==='games')console.info('[COURTIQ ESPN GAMELOG SHAPE]',JSON.stringify({keys:Object.keys(data||{}),labels:data?.labels||null,categories:(data?.categories||[]).map(c=>({keys:Object.keys(c),name:c.name,labels:c.labels,eventCount:c.events?.length,firstEvent:c.events?.[0]})),seasonTypes:(data?.seasonTypes||[]).map(t=>({keys:Object.keys(t),categories:(t.categories||[]).map(c=>({keys:Object.keys(c),name:c.name,labels:c.labels,eventCount:c.events?.length,firstEvent:c.events?.[0]}))}),eventsKeys:data?.events&&typeof data.events==='object'?Object.keys(data.events).slice(0,2):[]} ).slice(0,3500));
+        if(kind==='games'){
+          const topCategories=Array.isArray(data.categories)?data.categories:[];
+          const seasonTypes=Array.isArray(data.seasonTypes)?data.seasonTypes:[];
+          const nestedCategories=seasonTypes.flatMap(type=>Array.isArray(type.categories)?type.categories:[]);
+          const first=topCategories[0]||nestedCategories[0]||{};
+          console.info('[COURTIQ ESPN GAMELOG SHAPE]',JSON.stringify({
+            keys:Object.keys(data||{}),labels:data?.labels||null,topCategoryCount:topCategories.length,
+            nestedCategoryCount:nestedCategories.length,firstCategoryKeys:Object.keys(first),
+            firstCategoryLabels:first.labels||null,eventCount:Array.isArray(first.events)?first.events.length:null,
+            firstEvent:first.events?.[0]||null,eventMetadataKeys:data?.events&&typeof data.events==='object'?Object.keys(data.events).slice(0,2):[]
+          }).slice(0,3500));
+        }
         let normalized=[];
         if(kind==='stats'){
           const categories=Array.isArray(data.categories)?data.categories:[];
