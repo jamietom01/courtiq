@@ -704,7 +704,7 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   el("ptSearchStatus").textContent="Loading player game log…";el("ptChart").innerHTML='<div class="ptEmpty">Loading provider game statistics…</div>';
   try{
    if(requestId!==playerRequestId)return;
-   if(!Object.keys(teamById).length){const tr=await fetch("/api/teams",{cache:"no-store"});if(tr.ok){const td=await tr.json();(td.data||[]).forEach(t=>teamById[String(t.id)]=t);fillOpponentOptions();}}
+   if(!Object.keys(teamById).length){const tr=await fetch("/api/teams",{cache:"no-store"});if(tr.ok){const td=await tr.json();(td.data||[]).forEach(t=>teamById[String(t.id)]=t);}}\n   fillOpponentOptions();
    const season=(new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1);
    const r=await fetch("/api/players/"+encodeURIComponent(p.id)+"/games?season="+season,{cache:"no-store"}),d=await r.json();
    if(requestId!==playerRequestId)return;
@@ -741,14 +741,16 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
  /* Populate the research terminal on first visit instead of presenting an empty card. */
  el("ptSearch").value="Nikola Jokic";
  const initialSearch=searchRequestId+1;search().then(()=>{if(initialSearch!==searchRequestId||el("ptSearch").value.trim()!=="Nikola Jokic")return;const first=el("ptSearchResults").querySelector("[data-pt-player]");if(first)first.click();});
- el("ptWindow").querySelectorAll("[data-pt-window]").forEach(b=>b.onclick=()=>{windowSize=Number(b.dataset.ptWindow);el("ptWindow").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();});
- el("ptLine").addEventListener("input",render);\n el("ptTargetOpponent").addEventListener("change",updateMatchupProjection);\n renderPredictionLog();
- el("ptMarkets").querySelectorAll("[data-pt-stat]").forEach(b=>b.onclick=()=>{currentStat=b.dataset.ptStat;el("ptMarkets").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();});
+ el("ptWindow").querySelectorAll("[data-pt-window]").forEach(b=>b.onclick=()=>{windowSize=Number(b.dataset.ptWindow);el("ptWindow").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();updateMatchupProjection();});
+ el("ptLine").addEventListener("input",()=>{render();updateMatchupProjection();});
+ el("ptTargetOpponent").addEventListener("change",updateMatchupProjection);
+ renderPredictionLog();
+ el("ptMarkets").querySelectorAll("[data-pt-stat]").forEach(b=>b.onclick=()=>{currentStat=b.dataset.ptStat;el("ptMarkets").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();updateMatchupProjection();});
 
  el("ptSaveForecast").addEventListener("click",()=>{
   const target=el("ptTargetOpponent").value,rows=currentRows.slice(0,windowSize),base=rows.map(x=>x[currentStat]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);
   if(!currentPlayer||!base.length||el("ptLine").value===""){el("ptMatchupProjection").textContent="Select a player, load game logs, and enter a line before saving.";return;}
-  const against=target?rows.filter(x=>[x.opponent?.abbreviation,x.game?.visitor_team?.abbreviation,x.game?.home_team?.abbreviation].includes(target)).map(x=>Number(x[currentStat])).filter(Number.isFinite):[];
+  const against=target?rows.filter(x=>opponentAbbr(x)===target).map(x=>x[currentStat]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number):[];
   const avg=base.reduce((a,b)=>a+b,0)/base.length,opp=against.length?against.reduce((a,b)=>a+b,0)/against.length:null,predicted=against.length>=2?avg*.75+opp*.25:avg;
   const saved=readPredictions();saved.push({id:String(Date.now())+"-"+Math.random().toString(36).slice(2,7),player:[currentPlayer.first_name,currentPlayer.last_name].filter(Boolean).join(" "),stat:currentStat,line:Number(el("ptLine").value),opponent:target,predicted:Number(predicted.toFixed(2)),baseline:Number(avg.toFixed(2)),opponentGames:against.length,createdAt:new Date().toISOString(),actual:null});
   writePredictions(saved);renderPredictionLog();el("ptMatchupProjection").textContent="Forecast saved locally: "+predicted.toFixed(1)+". Enter the actual result after the game to track accuracy.";
