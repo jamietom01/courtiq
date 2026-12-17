@@ -207,7 +207,7 @@ http.createServer(async(req,res)=>{
               const three=String(values['3PT']||'').match(/^(\d+)/);
               const field=(...keys)=>{for(const key of keys){if(values[key]!==undefined)return numberFrom(values[key]);}return null;};
               const opponent=meta.opponent&&typeof meta.opponent==='object'?meta.opponent:{};
-              const date=meta.gameDate||meta.date||meta.eventDate||null;
+              const date=meta.gameDate||meta.date||meta.eventDate||meta.startDate||meta.startTime||meta.competitions?.[0]?.date||item.gameDate||item.date||item.eventDate||item.startDate||null;
               const row={
                 id:String(item.eventId||meta.id||''),
                 min:field('MIN','MINUTES'),pts:field('PTS','POINTS'),reb:field('REB','REBOUNDS'),
@@ -223,7 +223,14 @@ http.createServer(async(req,res)=>{
             }
           }
           const rows=[...rowsById.values()];
-          normalized=rows.filter(row=>['pts','reb','ast','stl','blk','fg3m','turnover'].some(key=>typeof row[key]==='number')).sort((x,y)=>{const dx=x.game.date?new Date(x.game.date).getTime():0;const dy=y.game.date?new Date(y.game.date).getTime():0;return dy-dx;});
+          const validRows=rows.filter(row=>['pts','reb','ast','stl','blk','fg3m','turnover'].some(key=>typeof row[key]==='number'));
+          const hasDates=validRows.some(row=>row.game.date&&Number.isFinite(new Date(row.game.date).getTime()));
+          normalized=validRows.map((row,index)=>({...row,_providerOrder:index})).sort((x,y)=>{
+            const dx=x.game.date?new Date(x.game.date).getTime():0;
+            const dy=y.game.date?new Date(y.game.date).getTime():0;
+            if(hasDates)return dy-dx;
+            return y._providerOrder-x._providerOrder;
+          }).map(({_providerOrder,...row})=>row);
         }
         return send(res,200,{data:normalized,meta:{provider:'ESPN',source:'ESPN public athlete '+suffix,player_id:id,season,unofficial:true,count:normalized.length}});
       }
