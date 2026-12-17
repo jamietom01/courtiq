@@ -220,7 +220,7 @@ button:disabled{opacity:.55;cursor:wait}
    <button type="button" class="secondary" id="ptSaveForecast" style="margin-top:10px">Save forecast to accuracy log</button>
   </div>
   <div class="ptLog" style="margin-top:14px;padding:12px;border:1px solid var(--line,#263448);border-radius:12px;background:rgba(120,140,170,.06)">
-   <div class="row"><span class="ptTitle">PREDICTION ACCURACY LOG</span><span class="tag">THIS BROWSER</span></div>
+   <div class="row"><span class="ptTitle">PREDICTION ACCURACY LOG</span><span class="tag">THIS BROWSER</span></div><button type="button" class="secondary" id="ptExportLog" style="margin-top:8px">Export CSV</button>
    <div class="ptMeta" id="ptAccuracySummary">Saved forecasts and results stay in this browser only.</div>
    <div id="ptAccuracyRows" class="ptMeta" style="margin-top:8px">No forecasts saved yet.</div>
   </div></div><p class="ptMeta" style="margin-top:14px">Historical results only. Not a prediction or guarantee. Missing provider data is never treated as zero.</p>
@@ -677,6 +677,13 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   el("ptAccuracyRows").querySelectorAll("[data-settle-id]").forEach(b=>b.onclick=()=>{const id=b.dataset.settleId,input=el("ptAccuracyRows").querySelector('[data-actual-id="'+id+'"]'),actual=Number(input?.value);if(!input||input.value.trim()===""||!Number.isFinite(actual)||actual<0)return;writePredictions(readPredictions().map(x=>x.id===id?{...x,actual,settledAt:new Date().toISOString()}:x));renderPredictionLog();});
   el("ptAccuracyRows").querySelectorAll("[data-delete-id]").forEach(b=>b.onclick=()=>{const id=b.dataset.deleteId;writePredictions(readPredictions().filter(x=>x.id!==id));renderPredictionLog();});
  }
+ function exportPredictionLog(){
+  const rows=readPredictions(),headers=["player","playerId","teamId","stat","opponent","line","predicted","actual","baseline","windowSize","sampleSize","opponentGames","createdAt","settledAt"];
+  const cell=value=>{const raw=value===null||value===undefined?"":String(value);return '"'+raw.replace(/"/g,'""')+'"';};
+  const csv=[headers.join(","),...rows.map(row=>headers.map(key=>cell(row[key])).join(","))].join("\r\n");
+  if(!rows.length){el("ptAccuracySummary").textContent="There are no saved forecasts to export.";return;}
+  try{const blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="courtiq-prediction-log.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);el("ptAccuracySummary").textContent=rows.length+" forecasts exported. Your saved browser log is unchanged.";}catch(e){el("ptAccuracySummary").textContent="Export unavailable in this browser.";}
+ }
  function fillOpponentOptions(){
   const select=el("ptTargetOpponent"),previous=select.value,teams=Object.values(teamById).sort((a,b)=>String(a.abbreviation||a.full_name).localeCompare(String(b.abbreviation||b.full_name)));
   select.innerHTML='<option value="">Choose target opponent</option>'+teams.map(t=>'<option value="'+esc(t.abbreviation||t.full_name)+'">'+esc(t.abbreviation||t.full_name)+'</option>').join("");
@@ -751,6 +758,7 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
  el("ptLine").addEventListener("input",()=>{render();updateMatchupProjection();});
  el("ptTargetOpponent").addEventListener("change",updateMatchupProjection);
  renderPredictionLog();
+ el("ptExportLog").addEventListener("click",exportPredictionLog);
  el("ptMarkets").querySelectorAll("[data-pt-stat]").forEach(b=>b.onclick=()=>{currentStat=b.dataset.ptStat;el("ptMarkets").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();updateMatchupProjection();});
 
  el("ptSaveForecast").addEventListener("click",()=>{
