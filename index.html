@@ -402,7 +402,7 @@ async function renderPlayerComparison(){
   const row=seasonResult.status==="fulfilled"?seasonResult.value:null;
   const payload=gameResult.status==="fulfilled"?gameResult.value:null;
   const seenGameIds=new Set();
-  const uniqueGames=(payload?.data||[]).filter(g=>{const gameId=g.game?.id??g.game_id;if(gameId===null||gameId===undefined)return true;const key=String(gameId);if(seenGameIds.has(key))return false;seenGameIds.add(key);return true;});
+  const uniqueGames=(payload?.data||[]).filter(g=>{const game=g.game||{};const gameId=game.id??g.game_id;const fallback=[game.date||game.datetime||"",game.home_team?.id??game.home_team_id??"",game.visitor_team?.id??game.visitor_team_id??"",game.home_team_score??"",game.visitor_team_score??""].join("|");const key=gameId!==null&&gameId!==undefined?"id:"+String(gameId):"fallback:"+fallback;if(key==="fallback:||||"||key==="fallback:")return true;if(seenGameIds.has(key))return false;seenGameIds.add(key);return true;});
   const games=uniqueGames.slice().sort((a,b)=>new Date(b.game?.date||b.game?.datetime||0)-new Date(a.game?.date||a.game?.datetime||0));
   const recent=games.slice(0,10);
   const keys=["pts","reb","ast","stl","blk","fg_pct","fg3_pct","ft_pct"];
