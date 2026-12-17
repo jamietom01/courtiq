@@ -63,6 +63,15 @@ async function espnGet(path){
  if(!data||typeof data!=='object')throw Object.assign(new Error('ESPN returned an invalid response'),{status:502});
  espnCache.set(key,{data,expires:now+120000});if(espnCache.size>300)espnCache.delete(espnCache.keys().next().value);return data;
 }
+async function espnSiteGet(path){
+ const key='https://site.api.espn.com'+path,now=Date.now(),hit=espnCache.get(key);
+ if(hit&&hit.expires>now)return hit.data;
+ const response=await fetch(key,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 COURTIQ/1.0','Referer':'https://www.espn.com/','Origin':'https://www.espn.com'},signal:AbortSignal.timeout(12000)});
+ if(!response.ok)throw Object.assign(new Error('ESPN scoreboard returned HTTP '+response.status),{status:response.status});
+ const data=await response.json();
+ if(!data||typeof data!=='object')throw Object.assign(new Error('ESPN scoreboard returned an invalid response'),{status:502});
+ espnCache.set(key,{data,expires:now+30000});if(espnCache.size>300)espnCache.delete(espnCache.keys().next().value);return data;
+}
 async function espnCoreGet(path){
  const key=path.startsWith('https://')?path:'https://sports.core.api.espn.com'+path,now=Date.now(),hit=espnCache.get(key);
  if(hit&&hit.expires>now)return hit.data;
@@ -165,6 +174,41 @@ http.createServer(async(req,res)=>{
       const snapshot=data.statistics?{labels:data.statistics.labels||[],names:data.statistics.names||[],values:data.statistics.values||[],displayValues:data.statistics.displayValues||[]}:null;
       return send(res,200,{data,summary:snapshot,meta:{provider:'ESPN',source:'ESPN public athlete overview',player_id:id,unofficial:true}});
     }catch(error){return send(res,error.status||502,{error:'espn_unavailable',message:error.message||'ESPN player data is temporarily unavailable.'});}
+  }
+  if(url.pathname==='/api/espn/games'){
+    const startDate=url.searchParams.get('start_date')||new Date().toISOString().slice(0,10);
+    const endDate=url.searchParams.get('end_date')||startDate;
+    const validDate=value=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00Z');return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===value;};
+    if(!validDate(startDate)||!validDate(endDate)||endDate<startDate)return send(res,400,{error:'invalid_date_range',message:'Use valid YYYY-MM-DD dates with end_date on or after start_date.'});
+    const span=(Date.parse(endDate+'T00:00:00Z')-Date.parse(startDate+'T00:00:00Z'))/86400000;
+    if(span>6)return send(res,400,{error:'date_range_too_large',message:'Request up to 7 days at a time.'});
+    try{
+      const events=[];
+      for(let day=0;day<=span;day++){
+        const date=new Date(Date.parse(startDate+'T00:00:00Z')+day*86400000).toISOString().slice(0,10);
+        const compact=date.replace(/-/g,'');
+        const payload=await espnSiteGet('/apis/site/v2/sports/basketball/nba/scoreboard?dates='+compact);
+        for(const event of (payload.events||[])){
+          const competition=event.competitions?.[0]||{},competitors=competition.competitors||[];
+          const home=competitors.find(x=>x.homeAway==='home')||{},away=competitors.find(x=>x.homeAway==='away')||{};
+          const teamName=x=>x.team?.displayName||x.team?.shortDisplayName||x.team?.name||null;
+          const score=x=>x.score===undefined||x.score===null?null:Number.isFinite(Number(x.score))?Number(x.score):x.score;
+          const status=event.status||{},type=status.type||{};
+          events.push({id:String(event.id),date:event.date||date,datetime:event.date||null,
+            home_team:teamName(home),visitor_team:teamName(away),home_score:score(home),visitor_score:score(away),
+            home_team_id:home.team?.id||null,visitor_team_id:away.team?.id||null,
+            home_quarters:(home.linescores||[]).map(x=>x.displayValue??x.value??null),
+            visitor_quarters:(away.linescores||[]).map(x=>x.displayValue??x.value??null),
+            status:type.shortDetail||type.description||status.displayClock||'Scheduled',
+            state:type.state||null,period:status.period||null,time:status.displayClock||null,
+            venue:competition.venue?.fullName||competition.venue?.address?.city||null,
+            postponed:String(type.name||'').toLowerCase().includes('postponed'),
+            league:'NBA',sport:'basketball',provider:'ESPN'});
+        }
+      }
+      events.sort((a,b)=>String(a.datetime||a.date).localeCompare(String(b.datetime||b.date)));
+      return send(res,200,{data:events,meta:{provider:'ESPN',source:'ESPN public NBA scoreboard',start_date:startDate,end_date:endDate,totalReturned:events.length,complete:true,unofficial:true}});
+    }catch(error){return send(res,error.status||502,{error:'espn_scoreboard_unavailable',message:error.message||'ESPN NBA scoreboard is temporarily unavailable.'});}
   }
   if(url.pathname==='/api/espn/injuries'){
     try{
