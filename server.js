@@ -179,7 +179,7 @@ http.createServer(async(req,res)=>{
               for(const item of (logCategory.events||[])){
                 const raw=Array.isArray(item.stats)?item.stats:[];
                 const statValues={};logLabels.forEach((label,index)=>statValues[label]=raw[index]??null);
-                const numberFromLog=value=>{if(value===null||value===undefined||value==='')return null;const match=String(value).match(/^-?\\d+(?:\\.\\d+)?/);return match?Number(match[0]):null;};
+                const numberFromLog=value=>{if(value===null||value===undefined||value==='')return null;const match=String(value).match(/^-?\d+(?:\.\d+)?/);return match?Number(match[0]):null;};
                 const field=(...keys)=>{for(const key of keys){if(statValues[key]!==undefined)return numberFromLog(statValues[key]);}return null;};
                 const row={pts:field('PTS','POINTS'),reb:field('REB','REBOUNDS'),ast:field('AST','ASSISTS'),stl:field('STL','STEALS'),blk:field('BLK','BLOCKS'),turnover:field('TO','TOV','TURNOVERS'),min:field('MIN','MINUTES')};
                 const key=String(item.eventId||JSON.stringify(row));
