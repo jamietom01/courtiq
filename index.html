@@ -960,7 +960,7 @@ renderPicks();
       if(requestId!==playerRequestId)return;
       if(sr.ok&&Array.isArray(sd.data)&&sd.data.length){
        const clean=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");
-       statsPlayer=sd.data.find(x=>clean(x.display_name||[x.first_name,x.last_name].join(" "))===clean(fullName))||sd.data.find(x=>clean(x.last_name)===clean(p.last_name))||p;
+       const match=sd.data.find(x=>clean(x.display_name||[x.first_name,x.last_name].join(" "))===clean(fullName))||sd.data.find(x=>clean(x.last_name)===clean(p.last_name));if(match)statsPlayer={...match,provider:"ESPN"};
       }
      }catch(_){}
     }
@@ -976,7 +976,7 @@ renderPicks();
    const seasonPanel=el("ptSeasonAverage");
    if(seasonAverage){
     const averageItems=[["GP",seasonAverage.games_played],["PTS",seasonAverage.pts],["REB",seasonAverage.reb],["AST",seasonAverage.ast],["STL",seasonAverage.stl],["BLK",seasonAverage.blk]];
-    seasonPanel.innerHTML='<b>2026–27 SEASON AVERAGES</b><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:7px">'+averageItems.filter(item=>item[1]!==null&&item[1]!==undefined).map(item=>'<span>'+item[0]+' <strong>'+Number(item[1]).toFixed(1)+'</strong></span>').join("")+'</div><small>Source: ESPN public player statistics · regular season.</small>';
+    seasonPanel.innerHTML='<b>'+nbaYear+'–'+String(nbaYear+1).slice(-2)+' SEASON AVERAGES</b><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:7px">'+averageItems.filter(item=>item[1]!==null&&item[1]!==undefined).map(item=>'<span>'+item[0]+' <strong>'+Number(item[1]).toFixed(1)+'</strong></span>').join("")+'</div><small>Source: ESPN public player statistics · regular season.</small>';
    }else{
     seasonPanel.textContent="Season averages are unavailable for this player/season. Recent averages below are calculated only from the completed game logs shown.";
    }
