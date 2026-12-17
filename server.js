@@ -145,6 +145,7 @@ http.createServer(async(req,res)=>{
       if(kind==='stats'||kind==='games'){
         const suffix=kind==='stats'?'stats':'gamelog';
         const data=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/'+suffix+'?season='+season+(kind==='stats'?'&seasontype=2':''));
+        console.info('[COURTIQ] ESPN payload shape',{kind,id,season,keys:Object.keys(data||{}),seasonTypes:Array.isArray(data?.seasonTypes)?data.seasonTypes.length:null,events:data?.events&&typeof data.events==='object'?Object.keys(data.events).length:null,categories:Array.isArray(data?.categories)?data.categories.length:null,firstSeasonType:data?.seasonTypes?.[0]?{keys:Object.keys(data.seasonTypes[0]),categories:data.seasonTypes[0].categories?.length||0}:null,firstCategory:data?.seasonTypes?.[0]?.categories?.[0]?{keys:Object.keys(data.seasonTypes[0].categories[0]),labels:data.seasonTypes[0].categories[0].labels||data.labels||[],eventCount:data.seasonTypes[0].categories[0].events?.length||0,firstEvent:data.seasonTypes[0].categories[0].events?.[0]||null}:null});
         let normalized=[];
         if(kind==='stats'){
           const categories=Array.isArray(data.categories)?data.categories:[];
