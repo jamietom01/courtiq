@@ -52,8 +52,58 @@ async function bdl(url){
   providerPending.set(url,task);
   try{return await task;}finally{providerPending.delete(url);}
 }
+// ESPN public-data adapter. Kept separate from BALLDONTLIE until live validation is complete.
+const espnCache=new Map();
+async function espnGet(path){
+ const key='https://site.web.api.espn.com'+path,now=Date.now(),hit=espnCache.get(key);
+ if(hit&&hit.expires>now)return hit.data;
+ const response=await fetch(key,{headers:{Accept:'application/json','User-Agent':'COURTIQ/1.0'},signal:AbortSignal.timeout(12000)});
+ if(!response.ok)throw Object.assign(new Error('ESPN returned HTTP '+response.status),{status:response.status});
+ const data=await response.json();
+ if(!data||typeof data!=='object')throw Object.assign(new Error('ESPN returned an invalid response'),{status:502});
+ espnCache.set(key,{data,expires:now+120000});if(espnCache.size>300)espnCache.delete(espnCache.keys().next().value);return data;
+}
+function espnAthleteItems(node,out=[]){
+ if(!node||typeof node!=='object')return out;
+ if((node.type==='athlete'||node.type==='player'||(node.$ref&&/athletes\//.test(node.$ref)))&&(node.id||node.uid||node.$ref)){out.push(node);return out;}
+ if(Array.isArray(node)){for(const item of node)espnAthleteItems(item,out);}
+ else{for(const value of Object.values(node)){if(value&&typeof value==='object')espnAthleteItems(value,out);}}
+ return out;
+}
 http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
+  if(url.pathname==='/api/espn/players'){
+    const query=(url.searchParams.get('search')||'').trim().slice(0,80);
+    if(query.length<2)return send(res,400,{error:'search_too_short',message:'Enter at least two characters.'});
+    try{
+      const data=await espnGet('/apis/search/v2?query='+encodeURIComponent(query)+'&sport=basketball&limit=20');
+      const seen=new Set();
+      const players=espnAthleteItems(data).map(item=>{
+        const refMatch=item.$ref&&item.$ref.match(/athletes\/(\d+)/);
+        const id=String(item.id||item.uid||refMatch&&refMatch[1]||'');
+        const name=item.displayName||item.fullName||item.name||item.description||'';
+        const position=item.position&&typeof item.position==='object'?(item.position.abbreviation||item.position.name):item.position||null;
+        const team=item.team||item.teamName||null;
+        return {id,first_name:name.split(' ').slice(0,-1).join(' '),last_name:name.split(' ').slice(-1)[0]||'',display_name:name,position,team:typeof team==='object'?{abbreviation:team.abbreviation||team.shortDisplayName||null,full_name:team.displayName||team.name||null}:team?{abbreviation:String(team),full_name:String(team)}:null};
+      }).filter(p=>p.id&&p.display_name&&p.display_name.toLowerCase().includes(query.toLowerCase().split(/\s+/).slice(-1)[0])).filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true;}).slice(0,15);
+      return send(res,200,{data:players,meta:{source:'ESPN public search',count:players.length,provider:'ESPN',unofficial:true}});
+    }catch(error){return send(res,error.status||502,{error:'espn_unavailable',message:error.message||'ESPN player search is temporarily unavailable.'});}
+  }
+  if(url.pathname.startsWith('/api/espn/players/')){
+    const parts=url.pathname.split('/'),id=parts[4],kind=parts[5]||'profile';
+    if(!/^\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
+    const season=Number(url.searchParams.get('season')||new Date().getUTCFullYear());
+    if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear())return send(res,400,{error:'invalid_season'});
+    try{
+      if(kind==='stats'||kind==='games'){
+        const suffix=kind==='stats'?'stats':'gamelog';
+        const data=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/'+suffix+'?season='+season);
+        return send(res,200,{data,meta:{provider:'ESPN',source:'ESPN public athlete '+suffix,player_id:id,season,unofficial:true}});
+      }
+      const data=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/overview');
+      return send(res,200,{data,meta:{provider:'ESPN',source:'ESPN public athlete overview',player_id:id,unofficial:true}});
+    }catch(error){return send(res,error.status||502,{error:'espn_unavailable',message:error.message||'ESPN player data is temporarily unavailable.'});}
+  }
   if(url.pathname==='/api/health') return send(res,200,{ok:true,service:'COURTIQ',timestamp:new Date().toISOString()});
   if(url.pathname==='/api/status') return send(res,200,{provider:'BALLDONTLIE',configured:Boolean(process.env.BALLDONTLIE_API_KEY),availableFeatures:['player_directory','team_directory'],planDependentFeatures:['games','standings','season_averages','player_game_stats','injuries','player_props'],message:process.env.BALLDONTLIE_API_KEY?'API key is present. Player and team directory access can be tested here; game feeds and advanced statistics depend on each league subscription.':'Add BALLDONTLIE_API_KEY in Railway Variables to enable provider-backed sports data.'});
   if(url.pathname==='/api/test-provider'){
