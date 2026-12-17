@@ -552,7 +552,7 @@ async function liveLookup(kind,quiet=false){
    const start=$("liveGameDate").value||localISODate(),end=$("liveGameEndDate").value||start;
    if(end<start){out.textContent="End date must be on or after start date.";return;}
    if((Date.parse(end+"T00:00:00Z")-Date.parse(start+"T00:00:00Z"))/86400000>6){out.textContent="Choose a range of seven days or fewer.";return;}
-   url=selectedLeague==="nba"?"/api/espn/games?start_date="+encodeURIComponent(start)+"&end_date="+encodeURIComponent(end):"/api/sports/"+selectedLeague+"/games?date="+encodeURIComponent(start)+"&end_date="+encodeURIComponent(end);
+   url=selectedLeague==="nba"?"/api/games?start_date="+encodeURIComponent(start)+"&end_date="+encodeURIComponent(end):"/api/sports/"+selectedLeague+"/games?date="+encodeURIComponent(start)+"&end_date="+encodeURIComponent(end);
   }
   const controller=new AbortController();const requestTimeout=setTimeout(()=>controller.abort(),15000);let r,d;try{r=await fetch(url,{headers:{"Accept":"application/json"},cache:"no-store",signal:controller.signal});d=await r.json();}finally{clearTimeout(requestTimeout);}
   if(kind==="games"&&(requestId!==gamesRequestId||activeDataView!=="games"))return;
