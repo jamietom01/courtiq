@@ -394,7 +394,7 @@ async function openPlayerProfile(id){
     const rows=Array.isArray(payload.data)?payload.data:[];
     gameLogRows=append?gameLogRows.concat(rows):rows;
     gameLogCursor=payload.meta?.next_cursor??null;
-    if(!gameLogRows.length){panel.textContent="The provider returned no game-level statistics for this player in "+season+".";return;}
+    if(!gameLogRows.length){panel.textContent="The provider returned no game-level statistics for this player in "+selectedSeason+".";return;}
     renderGameLog();
    }catch(error){if(append)renderGameLog();panel.insertAdjacentHTML("beforeend",'<p class="muted">'+esc(error.message)+'</p>');}
    finally{gameLogLoading=false;}
