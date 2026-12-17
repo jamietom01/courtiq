@@ -225,11 +225,9 @@ http.createServer(async(req,res)=>{
           }
           const rows=[...rowsById.values()];
           const validRows=rows.filter(row=>['pts','reb','ast','stl','blk','fg3m','turnover'].some(key=>typeof row[key]==='number'));
-          const hasDates=validRows.some(row=>row.game.date&&Number.isFinite(new Date(row.game.date).getTime()));
+          const allDated=validRows.length>0&&validRows.every(row=>row.game.date&&Number.isFinite(new Date(row.game.date).getTime()));
           normalized=validRows.map((row,index)=>({...row,_providerOrder:index})).sort((x,y)=>{
-            const dx=x.game.date?new Date(x.game.date).getTime():0;
-            const dy=y.game.date?new Date(y.game.date).getTime():0;
-            if(hasDates)return dy-dx;
+            if(allDated)return new Date(y.game.date)-new Date(x.game.date);
             return y._providerOrder-x._providerOrder;
           }).map(({_providerOrder,...row})=>row);
         }
@@ -408,7 +406,7 @@ http.createServer(async(req,res)=>{
       const {parseEspnBacktestRows,calculateWalkForwardMetrics}=require('./lib/espn-backtest');
       const ordered=parseEspnBacktestRows(payload);
       const metrics=calculateWalkForwardMetrics(ordered);
-      return send(res,200,{data:metrics,meta:{season,player_id:Number(id),records:ordered.length,pagesFetched:1,backtestGames:Math.max(0,...fields.map(field=>metrics[field].games)),provider:'ESPN',unofficial:true,method:'Walk-forward baseline: average of the previous five completed ESPN game records; each forecast uses only earlier games.',limitations:'Historical one-step baseline test, not a live prediction or betting probability. ESPN public data coverage, minutes, role and opponent context are not modeled.'}});
+      return send(res,200,{data:metrics,meta:{season,player_id:Number(id),records:ordered.length,pagesFetched:1,backtestGames:Math.max(0,...Object.values(metrics).map(metric=>metric.games)),provider:'ESPN',unofficial:true,method:'Walk-forward baseline: average of the previous five completed ESPN game records; each forecast uses only earlier games.',limitations:'Historical one-step baseline test, not a live prediction or betting probability. ESPN public data coverage, minutes, role and opponent context are not modeled.'}});
     }catch(error){return send(res,error.status||502,{error:'espn_backtest_unavailable',message:error.message||'ESPN game-log backtest is temporarily unavailable.'});}
   }
   if(url.pathname.startsWith('/api/players/')&&url.pathname.endsWith('/backtest')){
