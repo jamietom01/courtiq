@@ -6,6 +6,7 @@ const API='https://api.balldontlie.io/v1';
 const send=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
 // Short server-side caching and in-flight request sharing reduce duplicate provider calls.
 const providerCache=new Map();
+const providerDeniedCache=new Map();
 const providerPending=new Map();
 let providerCooldownUntil=0;
 function providerCacheTtl(url){
@@ -19,9 +20,11 @@ function providerCacheTtl(url){
 async function bdl(url){
   const key=process.env.BALLDONTLIE_API_KEY;
   if(!key) return {error:'provider_not_configured'};
-  const now=Date.now(),cached=providerCache.get(url);
+  const now=Date.now(),cached=providerCache.get(url),denied=providerDeniedCache.get(url);
   if(cached&&cached.expiresAt>now)return cached.payload;
   if(cached)providerCache.delete(url);
+  if(denied&&denied.expiresAt>now)return denied.payload;
+  if(denied)providerDeniedCache.delete(url);
   if(providerCooldownUntil>now)return {error:'rate_limited',message:'The sports data provider is cooling down after a rate limit. Please wait before refreshing.',status:429,retryAfter:String(Math.ceil((providerCooldownUntil-now)/1000))};
   if(providerPending.has(url))return providerPending.get(url);
   const task=(async()=>{
@@ -32,7 +35,9 @@ async function bdl(url){
       if(!response.ok){
         const retryAfter=response.headers.get('retry-after')||null;
         if(response.status===429){const seconds=Number(retryAfter);providerCooldownUntil=Date.now()+(Number.isFinite(seconds)&&seconds>0?seconds:30)*1000;}
-        return {error:response.status===401?'provider_auth_failed':response.status===403?'plan_access_required':response.status===429?'rate_limited':response.status>=500?'provider_unavailable':'provider_error',message:response.status===401?'The provider returned HTTP 401 for this endpoint. Check API-key authorization and whether this endpoint is enabled for the account.':response.status===403?'The provider denied access to this endpoint (HTTP 403). This may require a higher league or feature subscription.':response.status===429?'The sports data provider rate limit was reached. Please wait before refreshing.':response.status>=500?'The sports data provider is temporarily unavailable.':'The sports data provider rejected this request.',status:response.status,retryAfter};
+        const failure={error:response.status===401?'provider_auth_failed':response.status===403?'plan_access_required':response.status===429?'rate_limited':response.status>=500?'provider_unavailable':'provider_error',message:response.status===401?'The provider returned HTTP 401 for this endpoint. Check API-key authorization and whether this endpoint is enabled for the account.':response.status===403?'The provider denied access to this endpoint (HTTP 403). This may require a higher league or feature subscription.':response.status===429?'The sports data provider rate limit was reached. Please wait before refreshing.':response.status>=500?'The sports data provider is temporarily unavailable.':'The sports data provider rejected this request.',status:response.status,retryAfter};
+        if(response.status===401||response.status===403){providerDeniedCache.set(url,{payload:failure,expiresAt:Date.now()+60000});if(providerDeniedCache.size>500)providerDeniedCache.delete(providerDeniedCache.keys().next().value);}
+        return failure;
       }
       const payload=await response.json();
       if(!payload||typeof payload!=='object'||!Array.isArray(payload.data)&&!payload.data)return {error:'invalid_provider_response',status:502};
