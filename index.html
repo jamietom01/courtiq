@@ -616,7 +616,8 @@ async function openPlayerProfile(id){
   let gameLogRows=[],gameLogCursor=null,gameLogLoading=false;
   const renderGameLog=()=>{
    const val=(o,k)=>o&&o[k]!==undefined&&o[k]!==null?String(o[k]):"—";
-   const ordered=gameLogRows.slice().sort((a,b)=>String(b.game?.date||"").localeCompare(String(a.game?.date||"")));
+   const dated=gameLogRows.filter(row=>row.game?.date&&Number.isFinite(Date.parse(row.game.date)));
+   const ordered=dated.length?gameLogRows.slice().sort((a,b)=>Date.parse(b.game?.date||0)-Date.parse(a.game?.date||0)):gameLogRows.slice().reverse();
     const avg=(rows,key)=>{const values=rows.map(x=>x[key]).filter(value=>value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value))).map(Number);return values.length?{value:values.reduce((a,b)=>a+b,0)/values.length,count:values.length}:null;};
     const formCard=(label,rows)=>{const stats=["pts","reb","ast","stl","blk"].map(key=>({key,data:avg(rows,key)}));return '<div class="card" style="padding:12px;min-width:0"><div class="eyebrow">'+label+' · '+rows.length+' GAMES</div><div class="summary">'+stats.map(s=>'<div><span class="muted">'+s.key.toUpperCase()+'</span><b>'+(s.data?s.data.value.toFixed(1):"—")+'</b></div>').join("")+'</div><p class="muted">Averages use only games with a reported value.</p></div>';};
     const rowsHtml=ordered.map(x=>'<tr><td>'+esc(val(x.game,"date"))+'</td><td>'+esc((x.game&&x.game.home_team&&x.game.visitor_team)?((x.game.home_team.abbreviation||"HOME")+" vs "+(x.game.visitor_team.abbreviation||"AWAY")):((x.team&&x.team.abbreviation)||"—"))+'</td><td>'+esc(val(x,"min"))+'</td><td>'+esc(val(x,"pts"))+'</td><td>'+esc(val(x,"reb"))+'</td><td>'+esc(val(x,"ast"))+'</td><td>'+esc(val(x,"stl"))+'</td><td>'+esc(val(x,"blk"))+'</td></tr>').join("");
@@ -950,10 +951,13 @@ renderPicks();
     const nd=await next.json();if(requestId!==playerRequestId)return;if(!next.ok)break;
     all=all.concat(Array.isArray(nd.data)?nd.data:[]);cursor=nd.meta?.next_cursor||null;pages++;
    }
-   currentRows=all.slice().sort((a,b)=>new Date(b.game?.date||0)-new Date(a.game?.date||0)).slice(0,20);
+   const numericGameRows=all.filter(row=>row&&averageFields.some(key=>typeof row[key]==="number"&&Number.isFinite(row[key])));
+   const datedRows=numericGameRows.filter(row=>row.game?.date&&Number.isFinite(Date.parse(row.game.date)));
+   const newestFirst=datedRows.length?numericGameRows.slice().sort((a,b)=>Date.parse(b.game?.date||0)-Date.parse(a.game?.date||0)):numericGameRows.slice().reverse();
+   currentRows=newestFirst.slice(0,20);
    let statsPlayer=p,seasonAverage=null,seasonAverageSource="";
    const averageFields=["pts","reb","ast","stl","blk","fg3m","turnover"];
-   const validGameRows=all.filter(row=>row&&row.game?.date&&averageFields.some(key=>typeof row[key]==="number"));
+   const validGameRows=numericGameRows;
    if(validGameRows.length){
     seasonAverage={games_played:validGameRows.length};
     averageFields.forEach(key=>{const values=validGameRows.map(row=>row[key]).filter(value=>typeof value==="number"&&Number.isFinite(value));seasonAverage[key]=values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;});
