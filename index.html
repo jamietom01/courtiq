@@ -406,6 +406,20 @@ button.primary{background:linear-gradient(120deg,#e1d4ff,#bda6f5)!important;colo
 <section class="card hero introCard"><div class="eyebrow">Command center · sample workspace</div><div class="row"><div><div class="big">Tonight's board</div><div class="muted">Explore the sample player pool and test a line against illustrative game logs.</div></div><span class="tag">BETA</span></div><div class="chips"><span class="chip">Player research</span><span class="chip">Prop comparison</span><span class="chip">Pick journal</span><span class="chip">Watchlist</span></div></section>
 <section class="card side integrityCard"><div class="eyebrow">Model integrity</div><div class="big">No fake edge.</div><p class="muted">Live directory lookup is separate from the sample-stat evaluator. No prediction accuracy is claimed.</p><div class="row"><span class="muted">Provider</span><b id="providerStatus" class="negative">Checking…</b></div><div id="providerMessage" class="muted" style="font-size:12px;margin-top:8px">Checking server connection.</div><div style="margin-top:10px"><button id="testProviderButton">Test live connection</button></div><div class="bar"><span id="providerBar" style="width:18%;background:var(--amber)"></span></div></section>
 <section class="card wide" id="gamesPanel"><div class="row"><h2 class="section">Games & scores</h2><span class="tag">LIVE BOARD</span></div><p class="muted">Choose a date to see the schedule, scores and game status.</p><div class="controls gameControls"><input id="liveGameDate" type="date" aria-label="Start date"><input id="liveGameEndDate" type="date" aria-label="End date"><button class="primary" id="liveGamesButton">Show games</button><button id="refreshGamesButton" type="button">Refresh</button><select id="gameStatusFilter" aria-label="Filter games"><option value="all">All games</option><option value="live">Live now</option><option value="scheduled">Upcoming</option><option value="final">Final</option></select><span class="muted" id="gamesUpdated" style="font-size:12px">Not refreshed yet</span></div><details class="lookupMore"><summary>Player and team search</summary><div class="controls" style="margin-top:14px"><input id="livePlayerSearch" placeholder="Search NBA player (e.g. LeBron James)"><button class="primary" id="livePlayerButton">Search players</button><input id="liveTeamSearch" placeholder="Search NBA team (e.g. Lakers)" aria-label="Search NBA team"><button class="primary" id="liveTeamButton">Search teams</button></div><div id="playerComparisonPanel" class="card" style="margin-top:14px;padding:16px"><b>Player comparison</b><p class="muted">Open player profiles to compare season averages and recent form.</p></div><div id="teamComparisonPanel" class="card" style="margin-top:14px;padding:16px"><b>Team comparison</b><p class="muted">Open team profiles to compare two teams.</p></div></details><div id="liveDataResults" class="empty">Choose a date to load games and live scores.</div></section>
+
+<section class="card wide" id="cqParlayLab" style="margin:18px 0;padding:18px">
+ <div class="row" style="justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><div class="ptTitle">PARLAY BUILDER</div><h2 class="section" style="margin:5px 0">Calculate the combined price</h2></div><span class="tag">ODDS MATH · NOT A PICK MODEL</span></div>
+ <p class="muted">Enter American odds from your sportsbook. COURTIQ calculates the combined price and break-even rate; it does not invent player picks or estimate true win probability.</p>
+ <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0">
+  <label class="muted">Leg 1 · American odds<input id="cqLeg1" type="number" step="1" placeholder="-110" style="display:block;width:100%;margin-top:5px"></label>
+  <label class="muted">Leg 2 · American odds<input id="cqLeg2" type="number" step="1" placeholder="+120" style="display:block;width:100%;margin-top:5px"></label>
+  <label class="muted">Leg 3 · optional<input id="cqLeg3" type="number" step="1" placeholder="Leave blank" style="display:block;width:100%;margin-top:5px"></label>
+  <label class="muted">Leg 4 · optional<input id="cqLeg4" type="number" step="1" placeholder="Leave blank" style="display:block;width:100%;margin-top:5px"></label>
+ </div>
+ <div class="row" style="gap:10px;align-items:end;flex-wrap:wrap"><label class="muted">Stake ($)<input id="cqStake" type="number" min=".01" step=".01" value="10" style="display:block;width:130px;margin-top:5px"></label><button type="button" class="primary" id="cqCalculateParlay">Calculate parlay</button><button type="button" class="secondary" id="cqClearParlay">Clear</button></div>
+ <div id="cqParlayResult" class="summary" aria-live="polite" style="margin-top:14px"><div><span class="muted">Combined odds</span><b>—</b></div><div><span class="muted">Potential return</span><b>—</b></div><div><span class="muted">Potential profit</span><b>—</b></div><div><span class="muted">Break-even rate</span><b>—</b></div></div>
+ <p class="ptMeta" style="margin-top:10px">Break-even rate is derived from the combined offered price, not a prediction. Multiplying implied probabilities assumes independent legs; same-game legs can be correlated and may be priced differently by the sportsbook. Returns exclude any void-leg rules.</p>
+</section>
 <details class="advancedTools"><summary>Pick journal · local tracking</summary><div class="grid advancedGrid"><section class="card wide"><div class="row"><h2 class="section">Pick journal</h2><span class="tag">LOCAL ONLY</span></div><div class="controls"><input id="pickName" placeholder="Player / market"><select id="pickSide"><option>Over</option><option>Under</option></select><input id="pickLine" type="number" step=".5" placeholder="Line"><button class="primary" id="addPick">Log pick</button></div><div id="pickSummary" class="summary"></div><div class="tablebox"><table class="table"><thead><tr><th>Selection</th><th>Side</th><th>Line</th><th>Result</th><th></th></tr></thead><tbody id="picks"><tr><td colspan="5" class="muted">No picks logged.</td></tr></tbody></table></div></section></div></details>
 <div class="footer">COURTIQ is an independent research prototype. Sample data is illustrative. Always verify current statistics, availability and market lines independently. No wagers are placed.</div>
 </main>
@@ -981,5 +995,23 @@ renderPicks();
   const panel=document.querySelector("details."+link.dataset.openDetails);
   if(panel)panel.open=true;
  }));
+
+ const parlayButton=$("cqCalculateParlay");
+ if(parlayButton)parlayButton.addEventListener("click",()=>{
+  const raw=[1,2,3,4].map(n=>$( "cqLeg"+n).value.trim()).filter(v=>v!=="");
+  const result=$("cqParlayResult"),stake=Number($("cqStake").value);
+  if(raw.length<2){result.textContent="Enter American odds for at least two legs.";return;}
+  if(!Number.isFinite(stake)||stake<=0){result.textContent="Enter a stake greater than $0.";return;}
+  const odds=raw.map(Number);
+  if(odds.some(v=>!Number.isFinite(v)||v===0||Math.abs(v)<100)){result.textContent="Use valid American odds (for example, -110 or +150).";return;}
+  const decimal=odds.map(v=>v>0?1+v/100:1+100/Math.abs(v));
+  const combined=decimal.reduce((a,b)=>a*b,1),implied=100/combined;
+  const payout=stake*combined,profit=payout-stake;
+  const american=combined>=2?Math.round((combined-1)*100):Math.round(-100/(combined-1));
+  const money=v=>v.toLocaleString("en-US",{style:"currency",currency:"USD"});
+  result.innerHTML='<div><span class="muted">Combined odds</span><b>'+(american>0?"+":"")+american+'</b></div><div><span class="muted">Potential return</span><b>'+money(payout)+'</b></div><div><span class="muted">Potential profit</span><b>'+money(profit)+'</b></div><div><span class="muted">Break-even rate</span><b>'+implied.toFixed(2)+'%</b></div>';
+ });
+ $("cqClearParlay").addEventListener("click",()=>{[1,2,3,4].forEach(n=>$("cqLeg"+n).value="");$("cqStake").value="10";$("cqParlayResult").innerHTML='<div><span class="muted">Combined odds</span><b>—</b></div><div><span class="muted">Potential return</span><b>—</b></div><div><span class="muted">Potential profit</span><b>—</b></div><div><span class="muted">Break-even rate</span><b>—</b></div>';});
+
 })();
 </script></body></html>
