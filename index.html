@@ -267,8 +267,8 @@ button:disabled{opacity:.55;cursor:wait}
   <div class="ptTop"><span class="ptTitle">RECENT GAME LOG</span><div class="ptStatChips" id="ptWindow"><button class="ptStat active" data-pt-window="5">L5</button><button class="ptStat" data-pt-window="10">L10</button><button class="ptStat" data-pt-window="20">L20</button><span class="tag" id="ptSampleCount">NO PLAYER SELECTED</span></div></div>
   <div class="ptProfile"><div class="ptAvatar" id="ptAvatar">CQ</div><div class="ptTeamLogo" id="ptTeamLogo" aria-label="Team logo"></div><div><div class="ptName" id="ptPlayerName">Find a player</div><div class="ptMeta" id="ptPlayerMeta">Player trends will appear here</div></div></div>
   <div class="ptSpotlight" id="ptSpotlight">
-   <div><div class="ptSpotlightLabel" id="ptSpotlightLabel">PLAYER STAT SNAPSHOT</div><div class="ptSpotlightValue" id="ptSpotlightValue">— <small>PTS</small></div><div class="ptSpotlightNote" id="ptSpotlightNote">Select a player to see recent performance.</div></div>
-   <div class="ptSpotlightSide"><b id="ptSpotlightHit">—</b><span class="ptSpotlightLabel">ABOVE LINE</span></div>
+   <div><div class="ptSpotlightLabel" id="ptSpotlightLabel">PLAYER STAT SNAPSHOT</div><div class="ptSpotlightValue" id="ptSpotlightValue">WAITING <small>PTS</small></div><div class="ptSpotlightNote" id="ptSpotlightNote">Search for and select a player to load real game stats.</div></div>
+   <div class="ptSpotlightSide"><b id="ptSpotlightHit">—</b><span class="ptSpotlightLabel">LINE RESULT</span></div>
   </div>
   <div class="ptRecentTiles" id="ptRecentTiles"><div class="ptEmpty">Recent game results appear here.</div></div>
   <div class="ptQuickStats" id="ptQuickStats"><div><small>AVERAGE</small><b>—</b></div><div><small>GAMES</small><b>—</b></div><div><small>MARKET</small><b>—</b></div></div><section class="ptPlainInsight" id="ptPlainInsight" aria-live="polite"><div class="ptPlainHead"><span>COURTIQ EXPLAINED</span><span class="ptPlainTag">PLAIN ENGLISH</span></div><div class="ptPlainLead" id="ptPlainLead">Choose a player to see what the recent numbers mean.</div><div class="ptPlainGrid"><div><small>RECENT DIRECTION</small><b id="ptTrendText">Waiting for game logs</b><span id="ptTrendNote">Compares newest games with earlier games in this sample.</span></div><div><small>YOUR LINE</small><b id="ptLineText">Waiting for a line</b><span id="ptLineNote">Shows how often the player finished above, below, or exactly on the line.</span></div><div><small>DATA QUALITY</small><b id="ptSampleText">No sample yet</b><span id="ptSampleNote">Small samples can swing sharply.</span></div></div><div class="ptPlainFoot">Historical results describe past games. They are not a guarantee or a prediction of the next game.</div></section>
@@ -861,8 +861,8 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
     if(searchCache.size>40)searchCache.delete(searchCache.keys().next().value);
    }
    if(requestId!==searchRequestId)return;
-   out.innerHTML=rows.map(p=>'<button class="ptResult" data-pt-player="'+esc(p.id)+'"><b>'+esc([p.first_name,p.last_name].filter(Boolean).join(" "))+'</b><small>'+esc(p.team?.full_name||p.team?.abbreviation||"Team unavailable")+' · '+esc(p.position||"Position unavailable")+'</small></button>').join("")||'<div class="ptEmpty">No matching players found.</div>';
-   el("ptSearchStatus").textContent=rows.length+" players found.";
+   out.innerHTML=rows.map(p=>'<button class="ptResult" data-pt-player="'+esc(p.id)+'"><b>'+esc([p.first_name,p.last_name].filter(Boolean).join(" "))+'</b><small>'+esc(p.team?.full_name||p.team?.abbreviation||"Team unavailable")+' · '+esc(p.position||"Position unavailable")+'</small></button>').join("")||'<div class="ptEmpty">No players matched that search. Try the player’s full name or check the spelling.</div>';
+   el("ptSearchStatus").textContent=rows.length?rows.length+" players found.":"No players returned by the live player directory.";
    out.querySelectorAll("[data-pt-player]").forEach(b=>b.onclick=()=>{const p=rows.find(x=>String(x.id)===b.dataset.ptPlayer);if(p)choose(p);});
   }catch(e){if(requestId===searchRequestId){el("ptSearchStatus").textContent=e.message;out.innerHTML='<div class="ptEmpty">Live player search unavailable. Check provider access.</div>';}}
  }
