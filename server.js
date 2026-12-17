@@ -114,6 +114,15 @@ http.createServer(async(req,res)=>{
         items=espnAthleteItems(searchData);
       }catch(_){}
       if(!items.length){
+        source='ESPN public NBA player directory';
+        try{
+          const playerDirectory=await espnSiteGet('/apis/site/v2/sports/basketball/nba/players?limit=1000');
+          const pools=[playerDirectory.athletes,playerDirectory.players,playerDirectory.items,playerDirectory.results].filter(Array.isArray);
+          items=pools.flat().filter(item=>item&&typeof item==='object'&&(item.id||item.uid)&&(item.displayName||item.fullName||item.name||item.firstName));
+          if(!items.length)items=espnAthleteItems(playerDirectory);
+        }catch(_){}
+      }
+      if(!items.length){
         source='ESPN public athlete directory';
         const lastName=query.split(/\s+/).slice(-1)[0];
         const directory=await espnCoreGet('/v2/sports/basketball/leagues/nba/athletes?limit=50&lastName='+encodeURIComponent(lastName)+'&active=true');
@@ -134,7 +143,7 @@ http.createServer(async(req,res)=>{
       }).filter(p=>p.id&&p.display_name&&p.display_name.toLowerCase().includes(query.toLowerCase().split(/\s+/).slice(-1)[0])).filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true;}).slice(0,15);
       if(!players.length)return send(res,502,{error:'espn_search_empty',message:'ESPN did not return a matching NBA player. Try the player’s full name.'});
       return send(res,200,{data:players,meta:{source,count:players.length,provider:'ESPN',unofficial:true}});
-    }catch(error){return send(res,error.status||502,{error:'espn_unavailable',message:error.message||'ESPN player search is temporarily unavailable.'});}
+    }catch(error){console.error('[COURTIQ] ESPN player search failed',{query,status:error.status||null,message:error.message||'unknown'});return send(res,error.status||502,{error:'espn_unavailable',message:error.message||'ESPN player search is temporarily unavailable.'});}
   }
   if(url.pathname.startsWith('/api/espn/players/')){
     const parts=url.pathname.split('/'),id=parts[4],kind=parts[5]||'profile';
