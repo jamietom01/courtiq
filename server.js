@@ -30,7 +30,7 @@ async function bdl(url){
   const task=(async()=>{
     try {
       const isMultiSport=['/nfl/','/mlb/','/nhl/','/epl/'].some(prefix=>url.startsWith(prefix));
-      const providerUrl=(isMultiSport||url.startsWith('/nba/v1/'))?'https://api.balldontlie.io'+url:API+url;
+      const providerUrl=(isMultiSport||url.startsWith('/nba/v1/')||url.startsWith('/v1/'))?'https://api.balldontlie.io'+url:API+url;
       const response=await fetch(providerUrl,{headers:{Authorization:key},signal:AbortSignal.timeout(15000)});
       if(!response.ok){
         const retryAfter=response.headers.get('retry-after')||null;
@@ -152,7 +152,7 @@ http.createServer(async(req,res)=>{
     do{
       const params=new URLSearchParams({per_page:'100'});params.append('player_ids[]',id);params.append('seasons[]',String(season));
       if(cursor!==null)params.set('cursor',String(cursor));
-      const result=await bdl('/stats?'+params.toString());if(result.error)return send(res,result.status||502,result);
+      const result=await bdl('/v1/stats?'+params.toString());if(result.error)return send(res,result.status||502,result);
       rows=rows.concat(Array.isArray(result.data)?result.data:[]);cursor=result.meta?.next_cursor??null;pages++;
     }while(cursor!==null&&pages<3);
     const ordered=rows.filter(row=>row.game?.date).sort((a,b)=>new Date(a.game.date)-new Date(b.game.date)),metrics={};
@@ -180,7 +180,7 @@ http.createServer(async(req,res)=>{
       const params=new URLSearchParams({per_page:'100'});
       params.append('player_ids[]',id);params.append('seasons[]',String(season));
       if(cursor)params.set('cursor',cursor.slice(0,200));
-      const result=await bdl('/stats?'+params.toString());
+      const result=await bdl('/v1/stats?'+params.toString());
       if(result.error)return send(res,result.status||502,result);
       const pageRows=Array.isArray(result.data)?result.data:[];
       rows=rows.concat(pageRows);pages++;
@@ -196,7 +196,7 @@ http.createServer(async(req,res)=>{
     const id=parts[3],season=Number(url.searchParams.get('season')||new Date().getUTCFullYear());
     if(!/^\d+$/.test(id))return send(res,400,{error:'invalid_player_id'});
     if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear())return send(res,400,{error:'invalid_season'});
-    const result=await bdl('/season_averages?season='+season+'&player_id='+id);
+    const result=await bdl('/v1/season_averages?season='+season+'&player_id='+id);
     if(result.error)return send(res,result.status||502,result);
     const rows=Array.isArray(result.data)?result.data:[];
     const fields=['season','player_id','games_played','games_started','min','pts','reb','oreb','dreb','ast','stl','blk','turnover','pf','fgm','fga','fg_pct','fg3m','fg3a','fg3_pct','ftm','fta','ft_pct'];
@@ -260,7 +260,7 @@ http.createServer(async(req,res)=>{
     const id=url.pathname.split('/')[3];
     if(!/^\d+$/.test(id))return send(res,400,{error:'invalid_game_id'});
     const params=new URLSearchParams({per_page:'100'});params.append('game_ids[]',id);
-    const result=await bdl('/stats?'+params.toString());
+    const result=await bdl('/v1/stats?'+params.toString());
     if(result.error)return send(res,result.status||502,result);
     const fields=['id','min','pts','reb','oreb','dreb','ast','stl','blk','turnover','pf','fgm','fga','fg_pct','fg3m','fg3a','fg3_pct','ftm','fta','ft_pct'];
     const rows=(Array.isArray(result.data)?result.data:[]).map(row=>({
