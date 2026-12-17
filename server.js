@@ -184,7 +184,7 @@ http.createServer(async(req,res)=>{
           }].filter(row=>row.games_played!==null);
           if(!normalized.length){
             const logData=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/gamelog?season='+season);
-            const logCategories=Array.isArray(logData.categories)&&logData.categories.length?logData.categories:(Array.isArray(logData.seasonTypes)?logData.seasonTypes.flatMap(type=>type.categories||[]):[]);
+            const logCategories=[...(Array.isArray(logData.categories)?logData.categories:[]),...(Array.isArray(logData.seasonTypes)?logData.seasonTypes.flatMap(type=>type.categories||[]):[])];
             const rowsById=new Map();
             for(const logCategory of logCategories){
               const logLabels=(logCategory.labels||logData.labels||[]).map(label=>String(label).toUpperCase());
@@ -207,7 +207,7 @@ http.createServer(async(req,res)=>{
         }else{
           const events=data.events&&typeof data.events==='object'?data.events:{};
           const seasonTypes=Array.isArray(data.seasonTypes)?data.seasonTypes:[];
-          const logCategories=Array.isArray(data.categories)&&data.categories.length?data.categories:seasonTypes.flatMap(type=>type.categories||[]);
+          const logCategories=[...(Array.isArray(data.categories)?data.categories:[]),...seasonTypes.flatMap(type=>type.categories||[])];
           const numberFrom=value=>{if(value===null||value===undefined||value==='')return null;const match=String(value).match(/^-?\d+(?:\.\d+)?/);return match?Number(match[0]):null;};
           const rowsById=new Map();
           for(const category of logCategories){
