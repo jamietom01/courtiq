@@ -919,10 +919,29 @@ renderPicks();
    fillOpponentOptions();
    const bdlSeason=(new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1);
    const nbaYear=(new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1);
-   const season=p.provider==="NBA_STATS"?nbaYear+"-"+String(nbaYear+1).slice(-2):p.provider==="ESPN"?nbaYear:bdlSeason;
-   const endpoint=p.provider==="NBA_STATS"?"/api/nba/players/"+encodeURIComponent(p.id)+"/games?season="+season:p.provider==="ESPN"?"/api/espn/players/"+encodeURIComponent(p.id)+"/games?season="+season:"/api/players/"+encodeURIComponent(p.id)+"/games?season="+season;
-   const r=await fetch(endpoint,{cache:"no-store"}),d=await r.json();
+   let season=p.provider==="ESPN"?nbaYear+1:nbaYear;
+   const endpointFor=player=>player.provider==="NBA_STATS"?"/api/nba/players/"+encodeURIComponent(player.id)+"/games?season="+(nbaYear+"-"+String(nbaYear+1).slice(-2)):player.provider==="ESPN"?"/api/espn/players/"+encodeURIComponent(player.id)+"/games?season="+(nbaYear+1):"/api/players/"+encodeURIComponent(player.id)+"/games?season="+nbaYear;
+   let endpoint=endpointFor(p),r=await fetch(endpoint,{cache:"no-store"}),d=await r.json();
    if(requestId!==playerRequestId)return;
+   if((!r.ok||!Array.isArray(d.data)||!d.data.length)&&p.provider!=="ESPN"){
+    const fullName=[p.first_name,p.last_name].filter(Boolean).join(" ").trim();
+    if(fullName){
+     const sr=await fetch("/api/espn/players?search="+encodeURIComponent(fullName),{cache:"no-store"});
+     const sd=await sr.json();
+     if(requestId!==playerRequestId)return;
+     if(sr.ok&&Array.isArray(sd.data)&&sd.data.length){
+      const normalizedName=value=>String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+      const exact=sd.data.find(candidate=>normalizedName(candidate.display_name||[candidate.first_name,candidate.last_name].join(" "))===normalizedName(fullName));
+      const candidate=exact||sd.data.find(item=>normalizedName(item.last_name)===normalizedName(p.last_name));
+      if(candidate){
+       const espnPlayer={...candidate,provider:"ESPN"};
+       const er=await fetch(endpointFor(espnPlayer),{cache:"no-store"}),ed=await er.json();
+       if(requestId!==playerRequestId)return;
+       if(er.ok&&Array.isArray(ed.data)&&ed.data.length){p=espnPlayer;currentPlayer=p;season=nbaYear+1;r=er;d=ed;}
+      }
+     }
+    }
+   }
    if(!r.ok)throw new Error(d.message||d.error||"Game logs unavailable.");
    let all=Array.isArray(d.data)?d.data:[];
    let cursor=p.provider==="BALLDONTLIE"?(d.meta?.next_cursor||null):null,pages=1;
