@@ -223,7 +223,7 @@ http.createServer(async(req,res)=>{
             }
           }
           const rows=[...rowsById.values()];
-          normalized=rows.filter(row=>row.game.date&&['pts','reb','ast','stl','blk','fg3m','turnover'].some(key=>typeof row[key]==='number')).sort((x,y)=>new Date(y.game.date)-new Date(x.game.date));
+          normalized=rows.filter(row=>['pts','reb','ast','stl','blk','fg3m','turnover'].some(key=>typeof row[key]==='number')).sort((x,y)=>{const dx=x.game.date?new Date(x.game.date).getTime():0;const dy=y.game.date?new Date(y.game.date).getTime():0;return dy-dx;});
         }
         return send(res,200,{data:normalized,meta:{provider:'ESPN',source:'ESPN public athlete '+suffix,player_id:id,season,unofficial:true,count:normalized.length}});
       }
