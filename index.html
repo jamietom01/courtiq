@@ -159,7 +159,7 @@ button:disabled{opacity:.55;cursor:wait}
 .ptBarRow{display:grid;grid-template-columns:62px minmax(40px,1fr) 34px;gap:9px;align-items:center;font-size:11px}
 .ptBarTrack{height:23px;border-radius:7px;background:#273243;overflow:hidden;position:relative}
 .ptBarFill{height:100%;border-radius:7px;background:#58a77b}
-.ptBarFill.miss{background:#b75e62}
+.ptBarFill.push{background:#e9b95c!important;opacity:.95}.ptBarFill.miss{background:#b75e62}
 .ptBarTrack:after{content:"";position:absolute;top:0;bottom:0;left:var(--line-position,50%);width:2px;background:#f0a15f}
 .ptHit{font-size:29px;font-weight:900;color:#67d99a}
 .ptLineControl{display:flex;align-items:center;gap:8px}
@@ -605,7 +605,8 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   const avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
   el("ptSampleCount").textContent=vals.length+" GAMES";
   el("ptHitRate").textContent=validLine&&decisions>0?(hits+"/"+decisions+" · "+(hits/decisions*100).toFixed(0)+"%"):"—";
-  el("ptHitDetail").textContent=validLine&&vals.length?("Over "+line+" "+labels[currentStat]+" · "+hits+" over · "+(decisions-hits)+" under"+(pushes?" · "+pushes+" push"+(pushes===1?"":"es"):"")+". Historical results only; not a prediction."):"Enter a line to calculate historical results.";
+  const sampleNote=vals.length<5?" · VERY SMALL SAMPLE":vals.length<10?" · LIMITED SAMPLE":vals.length<15?" · MODERATE SAMPLE":" · LARGER SAMPLE";
+  el("ptHitDetail").textContent=validLine&&vals.length?("Over "+line+" "+labels[currentStat]+" · "+hits+" over · "+(decisions-hits)+" under"+(pushes?" · "+pushes+" push"+(pushes===1?"":"es"):"")+" · "+decisions+" decisions"+sampleNote+". Historical results only; not a prediction."):"Enter a line to calculate historical results.";
   el("ptAverage").textContent=avg===null?"—":fmt(avg);
   el("ptGames").textContent=vals.length||"—";
   const playerTeam=currentPlayer?.team?.abbreviation||"",playerTeamId=String(currentPlayer?.team?.id||"");
@@ -621,8 +622,8 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   el("ptMatchupNote").textContent=known.length?(home.length+" home · "+away.length+" away games in selected sample. Opponent labels use provider game records."): "Opponent details aren't included in the available game feed.";
   el("ptChart").innerHTML=currentRows.length?visibleRows.map(row=>{
    const v=row[currentStat],ok=v!==null&&v!==undefined&&Number.isFinite(Number(v)),n=ok?Number(v):0;
-   const pass=validLine&&ok&&n>line;
-   return '<div class="ptBarRow"><span>'+esc((row.game?.date||"").slice(5,10)||"Game")+'</span><div class="ptBarTrack" style="--line-position:'+(validLine?Math.min(100,line/max*100):100)+'%"><div class="ptBarFill '+(validLine&&!pass&&ok?'miss':'')+'" style="width:'+(ok?Math.min(100,n/max*100):0)+'%"></div></div><b>'+ (ok?fmt(n):"—")+'</b></div>';
+   const pass=validLine&&ok&&n>line,push=validLine&&ok&&n===line;
+   return '<div class="ptBarRow"><span>'+esc((row.game?.date||"").slice(5,10)||"Game")+'</span><div class="ptBarTrack" style="--line-position:'+(validLine?Math.min(100,line/max*100):100)+'%"><div class="ptBarFill '+(push?'push':validLine&&!pass&&ok?'miss':'')+'" style="width:'+(ok?Math.min(100,n/max*100):0)+'%"></div></div><b>'+ (ok?fmt(n):"—")+'</b></div>';
   }).join(""):'<div class="ptEmpty">No game statistics were returned for this player. Check provider coverage or try another player.</div>';
   el("ptGameRows").innerHTML=currentRows.length?currentRows.slice(0,10).map(row=>{const g=row.game||{};return '<tr><td>'+esc((g.date||"").slice(0,10)||"—")+'</td><td>'+esc(opponentFor(g)||row.opponent?.abbreviation||"—")+'</td><td>'+esc(fmt(row.pts))+'</td><td>'+esc(fmt(row.reb))+'</td><td>'+esc(fmt(row.ast))+'</td></tr>';}).join(""):'<tr><td colspan="5" class="ptEmpty">No provider game logs available.</td></tr>';
  }
