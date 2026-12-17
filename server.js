@@ -70,9 +70,24 @@ http.createServer(async(req,res)=>{
     if(!process.env.BALLDONTLIE_API_KEY) return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const search=(url.searchParams.get('search')||'').trim().slice(0,80);
     if(search.length<2) return send(res,400,{error:'search_too_short',message:'Enter at least two characters.'});
-    const result=await bdl('/players?search='+encodeURIComponent(search)+'&per_page=10');
-    if(result.error) return send(res,result.status||502,result);
-    return send(res,200,{data:(result.data||[]).map(p=>({id:p.id,first_name:p.first_name,last_name:p.last_name,position:p.position,team:p.team?{id:p.team.id,abbreviation:p.team.abbreviation,full_name:p.team.full_name}:null})),meta:result.meta||{}});
+    const terms=search.split(/\\s+/).filter(Boolean);
+    const primary=await bdl('/players?search='+encodeURIComponent(search)+'&per_page=10');
+    if(primary.error) return send(res,primary.status||502,primary);
+    let players=Array.isArray(primary.data)?primary.data:[];
+    // Some provider search versions treat a full name as one literal phrase.
+    // Retry individual name parts only when the exact phrase returns no players.
+    if(!players.length&&terms.length>1){
+      const fallbacks=await Promise.all(terms.map(term=>bdl('/players?search='+encodeURIComponent(term)+'&per_page=25')));
+      const failed=fallbacks.find(result=>result.error);
+      if(failed&&!fallbacks.some(result=>Array.isArray(result.data)&&result.data.length))return send(res,failed.status||502,failed);
+      const unique=new Map();
+      for(const result of fallbacks)for(const player of (Array.isArray(result.data)?result.data:[]))unique.set(String(player.id),player);
+      players=[...unique.values()].filter(player=>{
+        const full=[player.first_name,player.last_name].filter(Boolean).join(' ').toLowerCase();
+        return terms.every(term=>full.includes(term.toLowerCase()));
+      }).slice(0,10);
+    }
+    return send(res,200,{data:players.map(p=>({id:p.id,first_name:p.first_name,last_name:p.last_name,position:p.position,team:p.team?{id:p.team.id,abbreviation:p.team.abbreviation,full_name:p.team.full_name}:null})),meta:{...(primary.meta||{}),fallback_used:!((primary.data||[]).length)&&terms.length>1}});
   }
   if(url.pathname==='/api/teams'){
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
