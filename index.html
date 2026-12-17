@@ -191,7 +191,7 @@ button:disabled{opacity:.55;cursor:wait}
   <div class="ptLog"><div class="ptTitle">QUICK MARKETS</div><div class="ptStatChips" id="ptMarkets"><button class="ptStat active" data-pt-stat="pts">PTS</button><button class="ptStat" data-pt-stat="reb">REB</button><button class="ptStat" data-pt-stat="ast">AST</button><button class="ptStat" data-pt-stat="fg3m">3PM</button><button class="ptStat" data-pt-stat="stl">STL</button><button class="ptStat" data-pt-stat="blk">BLK</button></div></div>
  </aside>
  <section class="ptPanel ptChartPanel">
-  <div class="ptTop"><span class="ptTitle">RECENT GAME LOG</span><span class="tag" id="ptSampleCount">NO PLAYER SELECTED</span></div>
+  <div class="ptTop"><span class="ptTitle">RECENT GAME LOG</span><div class="ptStatChips" id="ptWindow"><button class="ptStat active" data-pt-window="5">L5</button><button class="ptStat" data-pt-window="10">L10</button><button class="ptStat" data-pt-window="20">L20</button><span class="tag" id="ptSampleCount">NO PLAYER SELECTED</span></div></div>
   <div class="ptProfile"><div class="ptAvatar" id="ptAvatar">CQ</div><div><div class="ptName" id="ptPlayerName">Find a player</div><div class="ptMeta" id="ptPlayerMeta">Player trends will appear here</div></div></div>
   <div class="ptChart" id="ptChart"><div class="ptEmpty">Search for a player on the left. COURTIQ will show available game-by-game stats here.</div></div>
   <div class="ptLog"><div class="ptTitle">GAME LOG</div><div class="tablebox"><table class="table"><thead><tr><th>Date</th><th>OPP</th><th>PTS</th><th>REB</th><th>AST</th></tr></thead><tbody id="ptGameRows"><tr><td colspan="5" class="ptEmpty">No player selected.</td></tr></tbody></table></div></div>
@@ -588,11 +588,12 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
 (function(){
  const el=id=>document.getElementById(id);
  if(!el("ptSearch"))return;
- let currentRows=[],currentStat="pts",currentPlayer=null,searchTimer=null;
+ let currentRows=[],currentStat="pts",currentPlayer=null,searchTimer=null,windowSize=5;
  const labels={pts:"Points",reb:"Rebounds",ast:"Assists",fg3m:"3-pointers",stl:"Steals",blk:"Blocks"};
  const fmt=v=>v===null||v===undefined||v===""?"—":Number.isFinite(Number(v))?Number(v).toFixed(1).replace(/\\.0$/,""):String(v);
  function render(){
-  const vals=currentRows.map(x=>x[currentStat]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);
+  const visibleRows=currentRows.slice(0,windowSize);
+  const vals=visibleRows.map(x=>x[currentStat]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);
   const line=Number(el("ptLine").value),validLine=el("ptLine").value!==""&&Number.isFinite(line);
   const max=Math.max(1,...vals,line||0);
   const hits=validLine?vals.filter(v=>v>line).length:0;
@@ -602,7 +603,7 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   el("ptHitDetail").textContent=validLine&&vals.length?"Games above "+line+" "+labels[currentStat]:"Enter a line to calculate historical results.";
   el("ptAverage").textContent=avg===null?"—":fmt(avg);
   el("ptGames").textContent=vals.length||"—";
-  el("ptChart").innerHTML=currentRows.length?currentRows.slice(0,10).map(row=>{
+  el("ptChart").innerHTML=currentRows.length?visibleRows.map(row=>{
    const v=row[currentStat],ok=v!==null&&v!==undefined&&Number.isFinite(Number(v)),n=ok?Number(v):0;
    const pass=validLine&&ok&&n>line;
    return '<div class="ptBarRow"><span>'+esc((row.game?.date||"").slice(5,10)||"Game")+'</span><div class="ptBarTrack" style="--line-position:'+(validLine?Math.min(100,line/max*100):100)+'%"><div class="ptBarFill '+(validLine&&!pass&&ok?'miss':'')+'" style="width:'+(ok?Math.min(100,n/max*100):0)+'%"></div></div><b>'+ (ok?fmt(n):"—")+'</b></div>';
@@ -618,8 +619,15 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
    const season=(new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1);
    const r=await fetch("/api/players/"+encodeURIComponent(p.id)+"/games?season="+season,{cache:"no-store"}),d=await r.json();
    if(!r.ok)throw new Error(d.message||d.error||"Game logs unavailable.");
-   currentRows=(Array.isArray(d.data)?d.data:[]).slice().sort((a,b)=>new Date(b.game?.date||0)-new Date(a.game?.date||0)).slice(0,10);
-   el("ptPlayerMeta").textContent=(p.team?.abbreviation||"NBA player")+" · Last "+currentRows.length+" provider games";
+   let all=Array.isArray(d.data)?d.data:[];
+   let cursor=d.meta?.next_cursor||null,pages=1;
+   while(all.length<20&&cursor&&pages<5){
+    const next=await fetch("/api/players/"+encodeURIComponent(p.id)+"/games?season="+season+"&cursor="+encodeURIComponent(cursor),{cache:"no-store"});
+    const nd=await next.json();if(!next.ok)break;
+    all=all.concat(Array.isArray(nd.data)?nd.data:[]);cursor=nd.meta?.next_cursor||null;pages++;
+   }
+   currentRows=all.slice().sort((a,b)=>new Date(b.game?.date||0)-new Date(a.game?.date||0)).slice(0,20);
+   el("ptPlayerMeta").textContent=(p.team?.abbreviation||"NBA player")+" · Up to "+currentRows.length+" recent provider games";
    el("ptSearchStatus").textContent=currentRows.length?"Player loaded.":"No game logs returned for this player/season.";
    render();
   }catch(e){el("ptSearchStatus").textContent=e.message;el("ptChart").innerHTML='<div class="ptEmpty">'+esc(e.message)+'<br>Advanced game-log access may depend on your data-provider subscription.</div>';el("ptGameRows").innerHTML='<tr><td colspan="5" class="ptEmpty">No game log available.</td></tr>';el("ptSampleCount").textContent="DATA UNAVAILABLE";}
@@ -641,6 +649,7 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
  /* Populate the research terminal on first visit instead of presenting an empty card. */
  el("ptSearch").value="Nikola Jokic";
  search().then(()=>{const first=el("ptSearchResults").querySelector("[data-pt-player]");if(first)first.click();});
+ el("ptWindow").querySelectorAll("[data-pt-window]").forEach(b=>b.onclick=()=>{windowSize=Number(b.dataset.ptWindow);el("ptWindow").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();});
  el("ptLine").addEventListener("input",render);
  el("ptMarkets").querySelectorAll("[data-pt-stat]").forEach(b=>b.onclick=()=>{currentStat=b.dataset.ptStat;el("ptMarkets").querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render();});
 })();
