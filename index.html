@@ -951,7 +951,14 @@ renderPicks();
     all=all.concat(Array.isArray(nd.data)?nd.data:[]);cursor=nd.meta?.next_cursor||null;pages++;
    }
    currentRows=all.slice().sort((a,b)=>new Date(b.game?.date||0)-new Date(a.game?.date||0)).slice(0,20);
-   let statsPlayer=p,seasonAverage=null;
+   let statsPlayer=p,seasonAverage=null,seasonAverageSource="";
+   const averageFields=["pts","reb","ast","stl","blk","fg3m","turnover"];
+   const validGameRows=all.filter(row=>row&&row.game?.date&&averageFields.some(key=>typeof row[key]==="number"));
+   if(validGameRows.length){
+    seasonAverage={games_played:validGameRows.length};
+    averageFields.forEach(key=>{const values=validGameRows.map(row=>row[key]).filter(value=>typeof value==="number"&&Number.isFinite(value));seasonAverage[key]=values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;});
+    seasonAverageSource="game_log";
+   }
    if(p.provider!=="ESPN"){
     const fullName=[p.first_name,p.last_name].filter(Boolean).join(" ").trim();
     if(fullName){
@@ -969,14 +976,14 @@ renderPicks();
     try{
      const ar=await fetch("/api/espn/players/"+encodeURIComponent(statsPlayer.id)+"/stats?season="+(nbaYear+1),{cache:"no-store"}),ad=await ar.json();
      if(requestId!==playerRequestId)return;
-     if(ar.ok&&Array.isArray(ad.data))seasonAverage=ad.data.find(row=>row&&typeof row.pts==="number")||ad.data[0]||null;
+     if(ar.ok&&Array.isArray(ad.data)){const official=ad.data.find(row=>row&&typeof row.pts==="number")||ad.data[0]||null;if(official){seasonAverage=official;seasonAverageSource="ESPN season stats";}}
     }catch(_){}
    }
    el("ptPlayerMeta").textContent=[p.position||"Position unavailable",p.team?.full_name||p.team?.abbreviation||"Team unavailable",currentRows.length+" recent "+(p.provider==="ESPN"?"ESPN":"provider")+" games"].join(" · ");
    const seasonPanel=el("ptSeasonAverage");
    if(seasonAverage){
     const averageItems=[["GP",seasonAverage.games_played],["PTS",seasonAverage.pts],["REB",seasonAverage.reb],["AST",seasonAverage.ast],["STL",seasonAverage.stl],["BLK",seasonAverage.blk]];
-    seasonPanel.innerHTML='<b>'+nbaYear+'–'+String(nbaYear+1).slice(-2)+' SEASON AVERAGES</b><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:7px">'+averageItems.filter(item=>item[1]!==null&&item[1]!==undefined).map(item=>'<span>'+item[0]+' <strong>'+Number(item[1]).toFixed(1)+'</strong></span>').join("")+'</div><small>Source: ESPN public player statistics · regular season.</small>';
+    seasonPanel.innerHTML='<b>'+nbaYear+'–'+String(nbaYear+1).slice(-2)+' SEASON AVERAGES</b><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:7px">'+averageItems.filter(item=>item[1]!==null&&item[1]!==undefined).map(item=>'<span>'+item[0]+' <strong>'+Number(item[1]).toFixed(1)+'</strong></span>').join("")+'</div><small>Source: '+(seasonAverageSource==="game_log"?"calculated from "+seasonAverage.games_played+" returned completed game logs":"ESPN public player statistics · regular season")+'</small>';
    }else{
     seasonPanel.textContent="Season averages are unavailable for this player/season. Recent averages below are calculated only from the completed game logs shown.";
    }
