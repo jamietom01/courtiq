@@ -206,7 +206,7 @@ button:disabled{opacity:.55;cursor:wait}
   <div class="ptHit" id="ptHitRate">—</div>
   <div class="ptMeta" id="ptHitDetail">Select a player with available game logs.</div>
   <div class="ptMini"><div><span class="ptMeta">Average</span><b id="ptAverage">—</b></div><div><span class="ptMeta">Games</span><b id="ptGames">—</b></div></div>
-  <div class="ptLog" style="margin-top:16px"><div class="ptTitle">MATCHUP SNAPSHOT</div><div class="ptMini"><div><span class="ptMeta">Opponent</span><b id="ptOpponent">—</b></div><div><span class="ptMeta">Home / Away</span><b id="ptVenue">—</b></div></div><div class="ptMeta" id="ptMatchupNote" style="margin-top:9px">Opponent context appears when game records include matchup details.</div><div class="ptMeta" id="ptVenueSplit" style="margin-top:10px">Home / away stat split appears when venue data is available.</div></div><p class="ptMeta" style="margin-top:14px">Historical results only. Not a prediction or guarantee. Missing provider data is never treated as zero.</p>
+  <div class="ptLog" style="margin-top:16px"><div class="ptTitle">MATCHUP SNAPSHOT</div><div class="ptMini"><div><span class="ptMeta">Opponent</span><b id="ptOpponent">—</b></div><div><span class="ptMeta">Home / Away</span><b id="ptVenue">—</b></div></div><div class="ptMeta" id="ptMatchupNote" style="margin-top:9px">Opponent context appears when game records include matchup details.</div><div class="ptMeta" id="ptVenueSplit" style="margin-top:10px">Home / away stat split appears when venue data is available.</div><div class="ptMeta" id="ptRestContext" style="margin-top:7px">Recent schedule spacing appears when game dates are available.</div></div><p class="ptMeta" style="margin-top:14px">Historical results only. Not a prediction or guarantee. Missing provider data is never treated as zero.</p>
  </aside>
 </section>\n<section id="featureBoard">
 <div class="card" id="featuredGame"><div class="eyebrow">COURTIQ · LIVE GAME CENTER</div><div class="empty">Loading today's NBA scoreboard…</div></div>
@@ -622,6 +622,9 @@ fillSelects();renderPlayers();renderWatch();renderPicks();
   el("ptMatchupNote").textContent=known.length?(home.length+" home · "+away.length+" away games in selected sample. Opponent labels use provider game records."): "Opponent details aren't included in the available game feed.";
   const splitAvg=rows=>{const a=rows.map(x=>x[currentStat]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);return a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1)+" avg · "+a.length+" games":"—";};
   el("ptVenueSplit").textContent=known.length?(labels[currentStat]+" · HOME "+splitAvg(home)+" · AWAY "+splitAvg(away)):"Home / away split unavailable because venue details were not supplied.";
+  const dated=visibleRows.map(x=>new Date(x.game?.date||"")).filter(d=>Number.isFinite(d.getTime())).sort((a,b)=>b-a);
+  const gap=dated.length>1?Math.round((dated[0]-dated[1])/86400000):null;
+  el("ptRestContext").textContent=gap!==null?"RECENT SCHEDULE · "+gap+" days between the two latest recorded games":"Recent schedule spacing unavailable from the returned game dates.";
   el("ptChart").innerHTML=currentRows.length?visibleRows.map(row=>{
    const v=row[currentStat],ok=v!==null&&v!==undefined&&Number.isFinite(Number(v)),n=ok?Number(v):0;
    const pass=validLine&&ok&&n>line,push=validLine&&ok&&n===line;
