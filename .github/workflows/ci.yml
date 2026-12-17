@@ -1,0 +1,36 @@
+name: COURTIQ CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate server JavaScript
+        run: node --check server.js
+      - name: Validate inline browser JavaScript
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          if (!scripts.length) throw new Error('No inline script blocks found');
+          scripts.forEach((match, index) => {
+            new vm.Script(match[1], { filename: `index.html:inline-script-${index + 1}` });
+          });
+          console.log(`Validated ${scripts.length} inline script block(s).`);
+          NODE
