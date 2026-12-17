@@ -98,7 +98,7 @@ http.createServer(async(req,res)=>{
   if(url.pathname.startsWith('/api/players/')&&url.pathname.endsWith('/backtest')){
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'Live data provider key is not configured.'});
     const parts=url.pathname.split('/'),id=parts[3],season=Number(url.searchParams.get('season')||new Date().getUTCFullYear());
-    if(!/^\\d+$/.test(id))return send(res,400,{error:'invalid_player_id'});
+    if(!/^[0-9]+$/.test(id))return send(res,400,{error:'invalid_player_id'});
     if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear())return send(res,400,{error:'invalid_season'});
     const fields=['pts','reb','ast','fg3m'];let cursor=null,rows=[],pages=0;
     do{
