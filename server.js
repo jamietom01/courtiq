@@ -291,7 +291,7 @@ http.createServer(async(req,res)=>{
             home_quarters:(home.linescores||[]).map(x=>x.displayValue??x.value??null),
             visitor_quarters:(away.linescores||[]).map(x=>x.displayValue??x.value??null),
             status:type.shortDetail||type.description||status.displayClock||'Scheduled',
-            state:type.state||null,period:status.period||null,time:status.displayClock||null,
+            status_state:type.state||null,state:type.state||null,period:status.period||null,time:status.displayClock||null,
             venue:competition.venue?.fullName||competition.venue?.address?.city||null,
             postponed:String(type.name||'').toLowerCase().includes('postponed'),
             league:'NBA',sport:'basketball',provider:'ESPN'});
