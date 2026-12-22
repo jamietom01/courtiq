@@ -77,6 +77,15 @@ async function espnGet(path){
  if(!data||typeof data!=='object')throw Object.assign(new Error('ESPN returned an invalid response'),{status:502});
  espnCache.set(key,{data,expires:now+120000});if(espnCache.size>300)espnCache.delete(espnCache.keys().next().value);return data;
 }
+async function espnFreshSiteGet(path,ttl=15000){
+ const key='https://site.api.espn.com'+path,now=Date.now(),hit=espnCache.get(key);
+ if(hit&&hit.expires>now)return hit.data;
+ const response=await fetch(key,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 COURTIQ/1.0','Referer':'https://www.espn.com/','Origin':'https://www.espn.com'},signal:AbortSignal.timeout(12000)});
+ if(!response.ok)throw Object.assign(new Error('ESPN live feed returned HTTP '+response.status),{status:response.status});
+ const data=await response.json();
+ if(!data||typeof data!=='object')throw Object.assign(new Error('ESPN live feed returned an invalid response'),{status:502});
+ espnCache.set(key,{data,expires:now+ttl});if(espnCache.size>300)espnCache.delete(espnCache.keys().next().value);return data;
+}
 async function espnSiteGet(path){
  const key='https://site.api.espn.com'+path,now=Date.now(),hit=espnCache.get(key);
  if(hit&&hit.expires>now)return hit.data;
@@ -301,11 +310,22 @@ http.createServer(async(req,res)=>{
       return send(res,200,{data:events,meta:{provider:'ESPN',source:'ESPN public NBA scoreboard',start_date:startDate,end_date:endDate,totalReturned:events.length,complete:true,unofficial:true}});
     }catch(error){return send(res,error.status||502,{error:'espn_scoreboard_unavailable',message:error.message||'ESPN NBA scoreboard is temporarily unavailable.'});}
   }
+  if(url.pathname==='/api/espn/summary'){
+    const event=(url.searchParams.get('event')||'').trim();
+    if(!/^\\d{5,15}$/.test(event))return send(res,400,{error:'invalid_event_id',message:'Provide a valid ESPN NBA event ID.'});
+    try{
+      const fetchedAt=new Date().toISOString();
+      const data=await espnFreshSiteGet('/apis/site/v2/sports/basketball/nba/summary?event='+encodeURIComponent(event),12000);
+      return send(res,200,{data,meta:{provider:'ESPN',source:'ESPN public NBA game summary/boxscore',event_id:event,fetched_at:fetchedAt,cache_ttl_seconds:12,unofficial:true}});
+    }catch(error){console.error('[COURTIQ] ESPN game summary failed',{event,status:error.status||null,message:error.message||'unknown'});return send(res,error.status||502,{error:'espn_summary_unavailable',message:error.message||'ESPN game summary is temporarily unavailable.'});}
+  }
   if(url.pathname==='/api/espn/injuries'){
     try{
-      const data=await espnGet('/apis/site/v2/sports/basketball/nba/injuries');
-      return send(res,200,{data,meta:{provider:'ESPN',source:'ESPN public NBA injuries',unofficial:true}});
-    }catch(error){return send(res,error.status||502,{error:'espn_unavailable',message:error.message||'ESPN injury data is temporarily unavailable.'});}
+      const fetchedAt=new Date().toISOString();
+      const data=await espnFreshSiteGet('/apis/site/v2/sports/basketball/nba/injuries',60000);
+      const teams=Array.isArray(data.items)?data.items:Array.isArray(data.teams)?data.teams:[];
+      return send(res,200,{data,meta:{provider:'ESPN',source:'ESPN public NBA league injury feed',fetched_at:fetchedAt,cache_ttl_seconds:60,team_records_returned:teams.length,official_nba_report:false,unofficial:true,integrity_note:'A missing team/player entry is unknown, not confirmation that the player is healthy. Verify game-day availability against the NBA official injury report.'}});
+    }catch(error){console.error('[COURTIQ] ESPN injury feed failed',{status:error.status||null,message:error.message||'unknown'});return send(res,error.status||502,{error:'espn_injuries_unavailable',message:error.message||'ESPN injury data is temporarily unavailable.'});}
   }
   if(url.pathname==='/api/health') return send(res,200,{ok:true,service:'COURTIQ',timestamp:new Date().toISOString()});
   if(url.pathname==='/api/status') return send(res,200,{provider:'ESPN + BALLDONTLIE',configured:Boolean(process.env.BALLDONTLIE_API_KEY),availableFeatures:['espn_player_search','espn_player_game_logs','espn_season_stats','espn_scoreboard','espn_injuries','player_directory','team_directory'],planDependentFeatures:['balldontlie_games','balldontlie_standings','balldontlie_season_averages','balldontlie_player_game_stats','balldontlie_injuries','balldontlie_player_props'],message:'ESPN public endpoints provide unofficial NBA player search, game logs, season stats, scoreboard, and injury data without a BALLDONTLIE key. BALLDONTLIE is optional; its advanced endpoints remain subscription-dependent.'});
