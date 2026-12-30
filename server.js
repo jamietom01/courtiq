@@ -113,6 +113,14 @@ function espnAthleteItems(node,out=[]){
 }
 http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
+  // Operational endpoints expose process health separately from third-party feed health.
+  if(url.pathname==='/api/health'){
+    return send(res,200,{status:'ok',service:'COURTIQ',version:'2.1.0',timestamp:new Date().toISOString(),uptimeSeconds:Math.floor(process.uptime()),checks:{http:true},providers:{espn:{configured:true,type:'public_unofficial_feed'},balldontlie:{configured:Boolean(process.env.BALLDONTLIE_API_KEY),type:'api_key_provider'}},cache:{espnEntries:espnCache.size,ballDontLieEntries:providerCache.size,ballDontLieDeniedEntries:providerDeniedCache.size,ballDontLieInFlight:providerPending.size}});
+  }
+  if(url.pathname==='/api/status'){
+    const now=Date.now();
+    return send(res,200,{service:'COURTIQ',version:'2.1.0',timestamp:new Date(now).toISOString(),uptimeSeconds:Math.floor(process.uptime()),dataSources:[{name:'ESPN',status:'configured',reliability:'unofficial public feed',cacheEntries:espnCache.size},{name:'BALLDONTLIE',status:process.env.BALLDONTLIE_API_KEY?'configured':'not_configured',reliability:'subscription and endpoint access vary',cacheEntries:providerCache.size}],capabilities:{scoreboard:true,playerSearch:true,playerGameLogs:true,propHistoricalSplits:true,injuryFeed:true,liveSportsbookOdds:false,calibratedPropProbabilities:false,persistentPredictionDatabase:false}});
+  }
   if(url.pathname==='/api/espn/players'){
     const query=(url.searchParams.get('search')||'').trim().slice(0,80);
     if(query.length<2)return send(res,400,{error:'search_too_short',message:'Enter at least two characters.'});
