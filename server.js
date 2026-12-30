@@ -431,7 +431,8 @@ http.createServer(async(req,res)=>{
         }
       }
       events.sort((a,b)=>String(a.datetime||a.date).localeCompare(String(b.datetime||b.date)));
-      return send(res,200,{data:events,meta:{provider:'ESPN',source:'ESPN public NBA scoreboard',start_date:startDate,end_date:endDate,totalReturned:events.length,complete:true,unofficial:true}});
+      const scoreCache=espnCache.get('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates='+startDate.replace(/-/g,''));
+      return send(res,200,{data:events,meta:{provider:'ESPN',source:'ESPN public NBA scoreboard',fetched_at:scoreCache?.fetchedAt||null,cache_ttl_seconds:30,start_date:startDate,end_date:endDate,totalReturned:events.length,complete:true,unofficial:true}});
     }catch(error){
       // ESPN's public scoreboard can intermittently deny requests from cloud hosts.
       // Fall back to the already-configured BALLDONTLIE schedule feed rather than
