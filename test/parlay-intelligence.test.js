@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { evaluateParlayLegs } = require('../lib/parlay-intelligence');
+const { evaluateParlayLegs, buildHistoricalLeg } = require('../lib/parlay-intelligence');
 
 test('calculates an independence-only combined historical frequency', () => {
   const result = evaluateParlayLegs([
@@ -27,4 +27,22 @@ test('flags thin samples and never calls a 100% sample guaranteed', () => {
 test('rejects too few legs and invalid hit rates', () => {
   assert.throws(() => evaluateParlayLegs([{ label: 'A', hitRate: 80, sample: 10 }]), /between 2 and 20/);
   assert.throws(() => evaluateParlayLegs([{ label: 'A', hitRate: 80, sample: 10 }, { label: 'B', hitRate: 101, sample: 10 }]), /between 0 and 100/);
+});
+
+test('builds a parlay leg from a real historical prop analysis window', () => {
+  const leg = buildHistoricalLeg(
+    { label: 'Player points over', direction: 'over', window: 'last10', line: 19.5 },
+    { windows: { last10: { games: 10, overRate: 70, underRate: 30, average: 22.4, push: 0 } } }
+  );
+  assert.equal(leg.hitRate, 70);
+  assert.equal(leg.sample, 10);
+  assert.equal(leg.window, 'last10');
+  assert.equal(leg.direction, 'over');
+});
+
+test('rejects a candidate with no historical game-log sample', () => {
+  assert.throws(() => buildHistoricalLeg(
+    { direction: 'under', window: 'last5' },
+    { windows: { last5: { games: 0, underRate: null } } }
+  ), /Not enough game-log data/);
 });
