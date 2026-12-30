@@ -101,22 +101,52 @@ async function espnSiteGet(path){
 const oddsProviderCache=new Map();
 let oddsQuotaBlockedUntil=0;
 let oddsQuotaBlockPayload=null;
-async function oddsApiGet(path,params){
-  const apiKey=process.env.THE_ODDS_API_KEY;
-  if(!apiKey)return {error:'odds_provider_not_configured',status:503,message:'Set THE_ODDS_API_KEY in Railway Variables to enable live bookmaker odds.'};
-  const query=new URLSearchParams(params||{});
-  const cacheKey=path+'?'+query.toString(),now=Date.now(),cached=oddsProviderCache.get(cacheKey);
-  if(oddsQuotaBlockedUntil>now&&oddsQuotaBlockPayload)return oddsQuotaBlockPayload;
+async function propLineApiGet(path,params){
+  const apiKey=process.env.PROPLINE_API_KEY;
+  if(!apiKey)return {error:'odds_provider_not_configured',status:503,message:'Add PROPLINE_API_KEY to Railway Variables to enable the free backup NBA player-prop feed.'};
+  const query=new URLSearchParams(params||{});query.set('apiKey',apiKey);
+  const cacheKey='propline:'+path+'?'+new URLSearchParams(params||{}).toString(),now=Date.now(),cached=oddsProviderCache.get(cacheKey);
   if(cached&&cached.expiresAt>now)return cached.payload;
+  try{
+    const response=await fetch('https://api.prop-line.com/v1'+path+'?'+query.toString(),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(12000)});
+    const body=await response.json().catch(()=>null);
+    if(!response.ok){
+      const quota=response.status===429||response.status===403;
+      return {error:quota?'odds_quota_exhausted':response.status===401?'odds_provider_auth_failed':'odds_provider_error',status:response.status,message:quota?'The backup NBA odds provider rejected the request because of a usage or access limit.':response.status===401?'The backup NBA odds provider rejected its API key.':'The backup NBA odds provider request failed.'};
+    }
+    if(!body||typeof body!=='object')return {error:'invalid_provider_response',status:502,message:'The backup NBA odds provider returned an invalid response.'};
+    const payload={data:body,meta:{provider:'PropLine',fetched_at:new Date().toISOString()}};
+    oddsProviderCache.set(cacheKey,{payload,expiresAt:now+20000});
+    if(oddsProviderCache.size>100)oddsProviderCache.delete(oddsProviderCache.keys().next().value);
+    return payload;
+  }catch(error){return {error:'odds_provider_unavailable',status:504,message:error.name==='TimeoutError'?'The backup odds provider timed out.':'Could not reach the backup odds provider.'};}
+}
+async function oddsApiGet(path,params){
+  const apiKey=process.env.THE_ODDS_API_KEY,backupKey=process.env.PROPLINE_API_KEY;
+  if(!apiKey)return backupKey?propLineApiGet(path,params):{error:'odds_provider_not_configured',status:503,message:'Configure PROPLINE_API_KEY (free backup) or THE_ODDS_API_KEY to enable live NBA player props.'};
+  const query=new URLSearchParams(params||{});
+  const cacheKey='theodds:'+path+'?'+query.toString(),now=Date.now(),cached=oddsProviderCache.get(cacheKey);
+  if(cached&&cached.expiresAt>now)return cached.payload;
+  if(oddsQuotaBlockedUntil>now&&oddsQuotaBlockPayload)return backupKey?propLineApiGet(path,params):oddsQuotaBlockPayload;
   try{
     const response=await fetch('https://api.the-odds-api.com/v4'+path+'?'+query.toString(),{headers:{'x-api-key':apiKey,Accept:'application/json'},signal:AbortSignal.timeout(12000)});
     const body=await response.json().catch(()=>null);
-    if(!response.ok){const providerMessage=body&&body.message?String(body.message).slice(0,300):null;const quotaReached=response.status===429||/quota (has been )?reached|usage quota|requests? remaining/i.test(providerMessage||'');const failure={error:quotaReached?'odds_quota_exhausted':response.status===401?'odds_provider_auth_failed':'odds_provider_error',status:quotaReached?429:response.status,message:quotaReached?'The live-odds provider has exhausted its usage quota. Renew or upgrade the provider plan, then retry.':response.status===401?'The Odds API rejected the configured key.':'The Odds API request failed.',provider_message:providerMessage};if(quotaReached){oddsQuotaBlockPayload=failure;oddsQuotaBlockedUntil=Date.now()+10*60*1000;}return failure;}
+    if(!response.ok){
+      const providerMessage=body&&body.message?String(body.message).slice(0,300):null;
+      const quotaReached=response.status===429||/quota (has been )?reached|usage quota|requests? remaining/i.test(providerMessage||'');
+      const failure={error:quotaReached?'odds_quota_exhausted':response.status===401?'odds_provider_auth_failed':'odds_provider_error',status:quotaReached?429:response.status,message:quotaReached?'The primary live-odds provider has exhausted its usage quota. Trying the configured backup provider.':response.status===401?'The primary odds provider rejected its configured key.':'The primary odds provider request failed.',provider_message:providerMessage};
+      if(quotaReached){oddsQuotaBlockPayload=failure;oddsQuotaBlockedUntil=Date.now()+10*60*1000;}
+      if(backupKey)return propLineApiGet(path,params);
+      return failure;
+    }
     const payload={data:body,meta:{provider:'The Odds API',requests_remaining:response.headers.get('x-requests-remaining'),requests_used:response.headers.get('x-requests-used'),requests_last:response.headers.get('x-requests-last'),fetched_at:new Date().toISOString()}};
     oddsProviderCache.set(cacheKey,{payload,expiresAt:now+20000});
     if(oddsProviderCache.size>100)oddsProviderCache.delete(oddsProviderCache.keys().next().value);
     return payload;
-  }catch(error){return {error:'odds_provider_unavailable',status:504,message:error.name==='TimeoutError'?'The odds provider timed out.':'Could not reach The Odds API.'};}
+  }catch(error){
+    if(backupKey)return propLineApiGet(path,params);
+    return {error:'odds_provider_unavailable',status:504,message:error.name==='TimeoutError'?'The primary odds provider timed out.':'Could not reach the primary odds provider.'};
+  }
 }
 async function espnCoreGet(path){
  const key=path.startsWith('https://')?path:'https://sports.core.api.espn.com'+path,now=Date.now(),hit=espnCache.get(key);
@@ -185,7 +215,7 @@ http.createServer(async(req,res)=>{
   }
   if(url.pathname==='/api/status'){
     const now=Date.now();
-    return send(res,200,{service:'COURTIQ',version:'2.1.0',timestamp:new Date(now).toISOString(),uptimeSeconds:Math.floor(process.uptime()),dataSources:[{name:'ESPN',status:'configured',reliability:'unofficial public feed',cacheEntries:espnCache.size},{name:'BALLDONTLIE',status:process.env.BALLDONTLIE_API_KEY?'configured':'not_configured',reliability:'subscription and endpoint access vary',cacheEntries:providerCache.size},{name:'The Odds API',status:process.env.THE_ODDS_API_KEY?'configured':'not_configured',reliability:'third-party bookmaker odds; coverage varies',cacheEntries:oddsProviderCache.size}],capabilities:{scoreboard:true,playerSearch:true,playerGameLogs:true,propHistoricalSplits:true,injuryFeed:true,liveSportsbookOdds:Boolean(process.env.THE_ODDS_API_KEY),livePlayerPropMarkets:Boolean(process.env.THE_ODDS_API_KEY),calibratedPropProbabilities:false,parlayRiskCalculator:true,historicalPlayerLogParlays:true,persistentPredictionDatabase:predictionStore.configured}});
+    return send(res,200,{service:'COURTIQ',version:'2.1.0',timestamp:new Date(now).toISOString(),uptimeSeconds:Math.floor(process.uptime()),dataSources:[{name:'ESPN',status:'configured',reliability:'unofficial public feed',cacheEntries:espnCache.size},{name:'BALLDONTLIE',status:process.env.BALLDONTLIE_API_KEY?'configured':'not_configured',reliability:'subscription and endpoint access vary',cacheEntries:providerCache.size},{name:'The Odds API',status:process.env.THE_ODDS_API_KEY?'configured':'not_configured',reliability:'third-party bookmaker odds; coverage varies',cacheEntries:oddsProviderCache.size},{name:'PropLine backup',status:process.env.PROPLINE_API_KEY?'configured':'not_configured',reliability:'free-tier player props; verify feed coverage and freshness',cacheEntries:oddsProviderCache.size}],capabilities:{scoreboard:true,playerSearch:true,playerGameLogs:true,propHistoricalSplits:true,injuryFeed:true,liveSportsbookOdds:Boolean(process.env.THE_ODDS_API_KEY||process.env.PROPLINE_API_KEY),livePlayerPropMarkets:Boolean(process.env.THE_ODDS_API_KEY||process.env.PROPLINE_API_KEY),calibratedPropProbabilities:false,parlayRiskCalculator:true,historicalPlayerLogParlays:true,persistentPredictionDatabase:predictionStore.configured}});
   }
   if(url.pathname==='/api/espn/players'){
     const query=(url.searchParams.get('search')||'').trim().slice(0,80);
