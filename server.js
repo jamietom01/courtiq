@@ -99,16 +99,19 @@ async function espnSiteGet(path){
  espnCache.set(key,{data,expires:now+30000});if(espnCache.size>300)espnCache.delete(espnCache.keys().next().value);return data;
 }
 const oddsProviderCache=new Map();
+let oddsQuotaBlockedUntil=0;
+let oddsQuotaBlockPayload=null;
 async function oddsApiGet(path,params){
   const apiKey=process.env.THE_ODDS_API_KEY;
   if(!apiKey)return {error:'odds_provider_not_configured',status:503,message:'Set THE_ODDS_API_KEY in Railway Variables to enable live bookmaker odds.'};
   const query=new URLSearchParams(params||{});
   const cacheKey=path+'?'+query.toString(),now=Date.now(),cached=oddsProviderCache.get(cacheKey);
+  if(oddsQuotaBlockedUntil>now&&oddsQuotaBlockPayload)return oddsQuotaBlockPayload;
   if(cached&&cached.expiresAt>now)return cached.payload;
   try{
     const response=await fetch('https://api.the-odds-api.com/v4'+path+'?'+query.toString(),{headers:{'x-api-key':apiKey,Accept:'application/json'},signal:AbortSignal.timeout(12000)});
     const body=await response.json().catch(()=>null);
-    if(!response.ok){const providerMessage=body&&body.message?String(body.message).slice(0,300):null;const quotaReached=response.status===429||/quota (has been )?reached|usage quota|requests? remaining/i.test(providerMessage||'');return {error:quotaReached?'odds_quota_exhausted':response.status===401?'odds_provider_auth_failed':'odds_provider_error',status:quotaReached?429:response.status,message:quotaReached?'The live-odds provider has exhausted its usage quota. Renew or upgrade the provider plan, then retry.':response.status===401?'The Odds API rejected the configured key.':'The Odds API request failed.',provider_message:providerMessage};}
+    if(!response.ok){const providerMessage=body&&body.message?String(body.message).slice(0,300):null;const quotaReached=response.status===429||/quota (has been )?reached|usage quota|requests? remaining/i.test(providerMessage||'');const failure={error:quotaReached?'odds_quota_exhausted':response.status===401?'odds_provider_auth_failed':'odds_provider_error',status:quotaReached?429:response.status,message:quotaReached?'The live-odds provider has exhausted its usage quota. Renew or upgrade the provider plan, then retry.':response.status===401?'The Odds API rejected the configured key.':'The Odds API request failed.',provider_message:providerMessage};if(quotaReached){oddsQuotaBlockPayload=failure;oddsQuotaBlockedUntil=Date.now()+10*60*1000;}return failure;}
     const payload={data:body,meta:{provider:'The Odds API',requests_remaining:response.headers.get('x-requests-remaining'),requests_used:response.headers.get('x-requests-used'),requests_last:response.headers.get('x-requests-last'),fetched_at:new Date().toISOString()}};
     oddsProviderCache.set(cacheKey,{payload,expiresAt:now+20000});
     if(oddsProviderCache.size>100)oddsProviderCache.delete(oddsProviderCache.keys().next().value);
@@ -471,12 +474,16 @@ http.createServer(async(req,res)=>{
         const markets=Object.keys(marketMap).join(',');
         if(!events.length)return send(res,404,{error:'no_upcoming_events',message:'The live-odds provider returned no upcoming NBA events.'});
         const propProviderErrors=[];
-        const checkedEvents=events.slice(0,12);
-        const propResults=await Promise.all(checkedEvents.map(async event=>{
+        const checkedEvents=events.slice(0,6);
+        const propResults=[];
+        let eventsAttempted=0;
+        for(const event of checkedEvents){
+          eventsAttempted++;
           const odds=await oddsApiGet('/sports/basketball_nba/events/'+encodeURIComponent(event.id)+'/odds',{regions:'us',markets,oddsFormat:'american',dateFormat:'iso'});
           if(odds.error||!odds.data||typeof odds.data!=='object'){
             if(odds.error)propProviderErrors.push({eventId:String(event.id),error:odds.error,status:odds.status||null,message:odds.message||null});
-            return [];
+            if(['odds_quota_exhausted','odds_provider_auth_failed','odds_provider_not_configured'].includes(odds.error))break;
+            continue;
           }
           const found=[];
           const oddsEvent=Array.isArray(odds.data)?odds.data[0]:odds.data;
@@ -489,8 +496,8 @@ http.createServer(async(req,res)=>{
               }
             }
           }
-          return found;
-        }));
+          propResults.push(found);
+        }
         const unique=new Map();
         for(const item of propResults.flat()){
           const key=[item.player.toLowerCase(),item.stat,item.line,item.direction].join('|');
@@ -500,14 +507,14 @@ http.createServer(async(req,res)=>{
         const raw=[...unique.values()].slice(0,90);
         if(!raw.length){
           const quotaError=propProviderErrors.find(item=>item.error==='odds_quota_exhausted');
-          if(quotaError)return send(res,429,{error:'odds_quota_exhausted',message:'The live-odds provider quota was exhausted while checking NBA player props. No pick was generated.',meta:{eventsChecked:checkedEvents.length,providerErrors:propProviderErrors.length}});
+          if(quotaError)return send(res,429,{error:'odds_quota_exhausted',message:'The live-odds provider quota was exhausted while checking NBA player props. No pick was generated.',meta:{eventsChecked:eventsAttempted,providerErrors:propProviderErrors.length}});
           const authError=propProviderErrors.find(item=>item.error==='odds_provider_auth_failed');
           if(authError)return send(res,401,{error:'odds_provider_auth_failed',message:'The live-odds provider rejected its configured API key. No pick was generated.',meta:{eventsChecked:checkedEvents.length,providerErrors:propProviderErrors.length}});
           if(propProviderErrors.length===checkedEvents.length&&propProviderErrors.length){
             const first=propProviderErrors[0];
             return send(res,first.status||502,{error:first.error||'odds_provider_error',message:first.message||'The live-odds provider could not return event player props.',meta:{eventsChecked:checkedEvents.length,providerErrors:propProviderErrors.length}});
           }
-          return send(res,404,{error:'no_live_player_props',message:'No supported NBA player props were returned for upcoming events.',meta:{eventsChecked:checkedEvents.length,providerErrors:propProviderErrors.length,providerErrorsByType:propProviderErrors.reduce((counts,item)=>{counts[item.error]=(counts[item.error]||0)+1;return counts;},{})}});
+          return send(res,404,{error:'no_live_player_props',message:'No supported NBA player props were returned for upcoming events.',meta:{eventsChecked:eventsAttempted,providerErrors:propProviderErrors.length,providerErrorsByType:propProviderErrors.reduce((counts,item)=>{counts[item.error]=(counts[item.error]||0)+1;return counts;},{})}});
         }
         const scored=await Promise.all(raw.map(async item=>{
           try{
