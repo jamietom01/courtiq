@@ -131,6 +131,49 @@ function espnAthleteItems(node,out=[]){
  else{for(const value of Object.values(node)){if(value&&typeof value==='object')espnAthleteItems(value,out);}}
  return out;
 }
+function parseEspnBacktestRows(payload){
+  const events=payload&&payload.events&&typeof payload.events==='object'?payload.events:{};
+  const categories=[...(Array.isArray(payload&&payload.categories)?payload.categories:[]),...(Array.isArray(payload&&payload.seasonTypes)?payload.seasonTypes.flatMap(type=>type.categories||[]):[])];
+  const rowsById=new Map();
+  const numeric=value=>{
+    if(value===null||value===undefined||value==='')return null;
+    const match=String(value).match(/^-?\\d+(?:\\.\\d+)?/);
+    return match?Number(match[0]):null;
+  };
+  for(const category of categories){
+    const labels=(category.labels||payload.labels||[]).map(label=>String(label).toUpperCase());
+    for(const item of category.events||[]){
+      const eventId=String(item.eventId||item.id||'');
+      const meta=events[eventId]||Object.values(events).find(event=>event&&String(event.id||event.eventId||event.uid||'').split('/').pop()===eventId)||item.event||{};
+      const values={};(Array.isArray(item.stats)?item.stats:[]).forEach((value,index)=>values[labels[index]]=value);
+      const field=(...keys)=>{for(const key of keys){if(values[key]!==undefined)return numeric(values[key]);}return null;};
+      const threeText=String(values['3PT']||'');
+      const threeMatch=threeText.match(/^(\\d+)/);
+      const opponent=meta.opponent&&typeof meta.opponent==='object'?meta.opponent:{};
+      const date=meta.gameDate||meta.date||meta.eventDate||meta.startDate||meta.startTime||meta.competitions?.[0]?.date||item.gameDate||item.date||item.eventDate||item.startDate||null;
+      const row={id:eventId||String(meta.id||''),min:field('MIN','MINUTES'),pts:field('PTS','POINTS'),reb:field('REB','REBOUNDS'),ast:field('AST','ASSISTS'),fg3m:threeMatch?Number(threeMatch[1]):field('3PM','FG3M'),turnover:field('TO','TOV','TURNOVERS'),game:{date,opponent_abbreviation:opponent.abbreviation||meta.opponentAbbreviation||null,opponent:{abbreviation:opponent.abbreviation||null},result:meta.gameResult||meta.result||null}};
+      if(['pts','reb','ast'].every(key=>Number.isFinite(row[key])))rowsById.set(row.id||date+'|'+row.pts+'|'+row.reb+'|'+row.ast,row);
+    }
+  }
+  return [...rowsById.values()].sort((a,b)=>{
+    const at=Date.parse(a.game.date||''),bt=Date.parse(b.game.date||'');
+    return Number.isFinite(bt)&&Number.isFinite(at)?bt-at:0;
+  });
+}
+function analyzePropRows(rows,{stat,line}){
+  const supported=['pts','reb','ast','fg3m','pra'];
+  if(!supported.includes(stat))throw new TypeError('Unsupported player prop statistic.');
+  const values=(Array.isArray(rows)?rows:[]).map(row=>{
+    if(stat==='pra')return Number(row.pts)+Number(row.reb)+Number(row.ast);
+    const value=Number(row[stat]);return Number.isFinite(value)?value:null;
+  }).filter(value=>Number.isFinite(value));
+  const makeWindow=items=>{
+    const n=items.length;if(!n)return {games:0,average:null,overRate:null,underRate:null,push:0,over:0,under:0};
+    const over=items.filter(value=>value>line).length,under=items.filter(value=>value<line).length,push=n-over-under;
+    return {games:n,average:Number((items.reduce((sum,value)=>sum+value,0)/n).toFixed(2)),overRate:Number(((over+push*0.5)/n*100).toFixed(2)),underRate:Number(((under+push*0.5)/n*100).toFixed(2)),push,over,under};
+  };
+  return {sample:values.length,windows:{last5:makeWindow(values.slice(0,5)),last10:makeWindow(values.slice(0,10)),last20:makeWindow(values.slice(0,20)),season:makeWindow(values)}};
+}
 http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   // Operational endpoints expose process health separately from third-party feed health.
