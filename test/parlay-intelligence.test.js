@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { evaluateParlayLegs, buildHistoricalLeg } = require('../lib/parlay-intelligence');
+const { evaluateParlayLegs, buildHistoricalLeg, wilsonInterval } = require('../lib/parlay-intelligence');
 
 test('calculates an independence-only combined historical frequency', () => {
   const result = evaluateParlayLegs([
@@ -45,4 +45,12 @@ test('rejects a candidate with no historical game-log sample', () => {
     { direction: 'under', window: 'last5' },
     { windows: { last5: { games: 0, underRate: null } } }
   ), /Not enough game-log data/);
+});
+
+test('provides a Wilson uncertainty interval that widens with small samples', () => {
+  const small = wilsonInterval(80, 5);
+  const large = wilsonInterval(80, 100);
+  assert.ok(small.lowerPct < 80 && small.upperPct > 80);
+  assert.ok(large.lowerPct > small.lowerPct);
+  assert.ok(large.upperPct < small.upperPct);
 });
