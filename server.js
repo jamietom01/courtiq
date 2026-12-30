@@ -334,7 +334,42 @@ http.createServer(async(req,res)=>{
       }
       events.sort((a,b)=>String(a.datetime||a.date).localeCompare(String(b.datetime||b.date)));
       return send(res,200,{data:events,meta:{provider:'ESPN',source:'ESPN public NBA scoreboard',start_date:startDate,end_date:endDate,totalReturned:events.length,complete:true,unofficial:true}});
-    }catch(error){return send(res,error.status||502,{error:'espn_scoreboard_unavailable',message:error.message||'ESPN NBA scoreboard is temporarily unavailable.'});}
+    }catch(error){
+      // ESPN's public scoreboard can intermittently deny requests from cloud hosts.
+      // Fall back to the already-configured BALLDONTLIE schedule feed rather than
+      // returning a broken scoreboard to the app.
+      const params=new URLSearchParams({start_date:startDate,end_date:endDate,per_page:'100'});
+      const fallback=await bdl('/games?'+params.toString());
+      if(fallback.error){
+        return send(res,error.status||502,{
+          error:'scoreboard_providers_unavailable',
+          message:'ESPN denied the scoreboard request and the BALLDONTLIE fallback was unavailable.',
+          providers:{espn:{status:error.status||502,message:error.message||'ESPN unavailable'},balldontlie:fallback.error},
+          fallback_status:fallback.status||null
+        });
+      }
+      const fallbackEvents=(Array.isArray(fallback.data)?fallback.data:[]).map(game=>{
+        const home=game.home_team||{},away=game.visitor_team||{};
+        return {
+          id:String(game.id),date:game.date||null,datetime:game.datetime||game.date||null,
+          home_team:home.full_name||home.name||'TBD',
+          visitor_team:away.full_name||away.name||'TBD',
+          home_score:game.home_team_score??null,visitor_score:game.visitor_team_score??null,
+          home_team_id:home.id??null,visitor_team_id:away.id??null,
+          home_quarters:['home_q1','home_q2','home_q3','home_q4','home_ot1','home_ot2','home_ot3'].map(key=>game[key]??null).filter(value=>value!==null),
+          visitor_quarters:['visitor_q1','visitor_q2','visitor_q3','visitor_q4','visitor_ot1','visitor_ot2','visitor_ot3'].map(key=>game[key]??null).filter(value=>value!==null),
+          status:game.status||'Scheduled',status_state:game.status_state||null,
+          state:game.status_state||null,period:game.period??null,time:game.time||null,
+          venue:game.venue?.name||game.venue_name||game.venue||null,
+          postponed:Boolean(game.postponed),league:'NBA',sport:'basketball',provider:'BALLDONTLIE'
+        };
+      }).sort((a,b)=>String(a.datetime||a.date).localeCompare(String(b.datetime||b.date)));
+      return send(res,200,{data:fallbackEvents,meta:{
+        provider:'BALLDONTLIE',source:'BALLDONTLIE NBA scoreboard fallback',
+        start_date:startDate,end_date:endDate,totalReturned:fallbackEvents.length,
+        complete:true,unofficial:false,fallback:true,primary_provider_error:error.status||502
+      }});
+    }
   }
   if(url.pathname==='/api/espn/summary'){
     const event=(url.searchParams.get('event')||'').trim();
