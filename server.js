@@ -137,7 +137,7 @@ function parseEspnBacktestRows(payload){
   const rowsById=new Map();
   const numeric=value=>{
     if(value===null||value===undefined||value==='')return null;
-    const match=String(value).match(/^-?\\d+(?:\\.\\d+)?/);
+    const match=String(value).match(/^-?\d+(?:\.\d+)?/);
     return match?Number(match[0]):null;
   };
   for(const category of categories){
@@ -148,7 +148,7 @@ function parseEspnBacktestRows(payload){
       const values={};(Array.isArray(item.stats)?item.stats:[]).forEach((value,index)=>values[labels[index]]=value);
       const field=(...keys)=>{for(const key of keys){if(values[key]!==undefined)return numeric(values[key]);}return null;};
       const threeText=String(values['3PT']||'');
-      const threeMatch=threeText.match(/^(\\d+)/);
+      const threeMatch=threeText.match(/^(\d+)/);
       const opponent=meta.opponent&&typeof meta.opponent==='object'?meta.opponent:{};
       const date=meta.gameDate||meta.date||meta.eventDate||meta.startDate||meta.startTime||meta.competitions?.[0]?.date||item.gameDate||item.date||item.eventDate||item.startDate||null;
       const row={id:eventId||String(meta.id||''),min:field('MIN','MINUTES'),pts:field('PTS','POINTS'),reb:field('REB','REBOUNDS'),ast:field('AST','ASSISTS'),fg3m:threeMatch?Number(threeMatch[1]):field('3PM','FG3M'),turnover:field('TO','TOV','TURNOVERS'),game:{date,opponent_abbreviation:opponent.abbreviation||meta.opponentAbbreviation||null,opponent:{abbreviation:opponent.abbreviation||null},result:meta.gameResult||meta.result||null}};
