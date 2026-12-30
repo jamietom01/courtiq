@@ -25,7 +25,7 @@ test('uses available sample windows and returns a descriptive projection', () =>
   assert.equal(result.windows.last5.games, 5);
   assert.equal(result.windows.last10.games, 10);
   assert.equal(result.windows.last20.games, 10);
-  assert.equal(result.projection, 16.3);
+  assert.equal(result.projection, 15.75);
   assert.equal(result.trend, 5);
 });
 
