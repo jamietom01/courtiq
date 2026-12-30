@@ -159,13 +159,14 @@ function collectInjuries(root){
    if(value&&typeof value==='object')stack.push({node:value,team:key==='injuries'||key==='athletes'?localTeam:localTeam});
   }
  }
- return found.slice(0,8);
+ return found.slice(0,100);
 }
 async function loadInjuries(){
  try{
   const j=await api('/api/espn/injuries');const rows=collectInjuries(j.data);
   $('injuryUpdated').textContent='Feed updated '+new Date().toLocaleTimeString();$('injuryCount').textContent=rows.length;$('injuryFilterCount').textContent=rows.length+' PLAYERS';
-  $('injuryList').innerHTML=rows.length?rows.slice(0,12).map(x=>{const st=String(x.status||'').toLowerCase(),tone=/out|inactive|suspend/.test(st)?'out':/doubtful/.test(st)?'doubtful':/questionable|day.to.day|game.time/.test(st)?'questionable':'other';return '<div class="injury injury-card" data-status="'+tone+'" data-search="'+esc((x.name+' '+(x.team||'')+' '+x.status).toLowerCase())+'"><span class="injury-indicator '+tone+'"></span><div class="injury-player"><b>'+esc(x.name)+'</b><small>'+esc(x.team||'NBA')+'</small></div><span class="injury-status '+tone+'">'+esc(x.status)+'</span></div>'}).join(''):'<div class="game"><span class="gameinfo">Injury feed connected. No player records could be safely summarized.</span></div>';
+  $('injuryList').innerHTML=rows.length?rows.slice(0,30).map(x=>{const st=String(x.status||'').toLowerCase(),tone=/out|inactive|suspend/.test(st)?'out':/doubtful/.test(st)?'doubtful':/questionable|day.to.day|game.time/.test(st)?'questionable':'other';return '<div class="injury injury-card" data-status="'+tone+'" data-search="'+esc((x.name+' '+(x.team||'')+' '+x.status).toLowerCase())+'"><span class="injury-indicator '+tone+'"></span><div class="injury-player"><b>'+esc(x.name)+'</b><small>'+esc(x.team||'NBA')+'</small></div><span class="injury-status '+tone+'">'+esc(x.status)+'</span></div>'}).join(''):'<div class="game"><span class="gameinfo">Injury feed connected. No player records could be safely summarized.</span></div>';
+  applyInjuryFilters();
  }catch(e){$('injuryUpdated').textContent='Feed unavailable';$('injuryList').innerHTML='<div class="game"><span class="gameinfo">'+esc(e.message)+'</span></div>'}
 }
 let injuryStatusFilter='all';function applyInjuryFilters(){const q=$('injurySearch').value.trim().toLowerCase();let shown=0;$('injuryList').querySelectorAll('[data-search]').forEach(el=>{const textMatch=el.dataset.search.includes(q),statusMatch=injuryStatusFilter==='all'||el.dataset.status===injuryStatusFilter,match=textMatch&&statusMatch;el.hidden=!match;if(match)shown++});$('injuryFilterCount').textContent=shown+' MATCHING';document.querySelectorAll('[data-injury-filter]').forEach(b=>b.classList.toggle('active',b.dataset.injuryFilter===injuryStatusFilter));}$('injurySearch').addEventListener('input',applyInjuryFilters);document.querySelectorAll('[data-injury-filter]').forEach(b=>b.addEventListener('click',()=>{injuryStatusFilter=b.dataset.injuryFilter;applyInjuryFilters()}));
