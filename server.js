@@ -633,7 +633,7 @@ http.createServer(async(req,res)=>{
                 {key:'edge',label:'5%+ historical edge',pass:p.edgePct>=5}
               ];
               return {pick:p,checks,score:checks.filter(check=>check.pass).length};
-            }).sort((a,b)=>b.score-a.score||b.edgePct-a.edgePct||b.hitRate-a.hitRate||b.sample-a.sample);
+            }).sort((a,b)=>b.score-a.score||b.pick.edgePct-a.pick.edgePct||b.pick.hitRate-a.pick.hitRate||b.pick.sample-a.pick.sample);
             const seenNearPlayers=new Set();
             for(const item of ranked){
               const p=item.pick;
