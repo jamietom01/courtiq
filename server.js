@@ -655,7 +655,7 @@ http.createServer(async(req,res)=>{
   }
   if(url.pathname.startsWith('/api/odds/nba/events/')&&url.pathname.endsWith('/props')){
     const eventId=url.pathname.split('/')[5];
-    if(!/^[a-zA-Z0-9_-]{8,80}$/.test(eventId||''))return send(res,400,{error:'invalid_event_id'});
+    if(!/^[a-zA-Z0-9_-]{1,80}$/.test(eventId||''))return send(res,400,{error:'invalid_event_id'});
     const allowed=new Set(['player_points','player_rebounds','player_assists','player_threes','player_points_rebounds_assists','player_points_rebounds','player_points_assists','player_rebounds_assists','player_points_alternate','player_rebounds_alternate','player_assists_alternate','player_threes_alternate','player_points_rebounds_assists_alternate']);
     const requested=(url.searchParams.get('markets')||'player_points,player_rebounds,player_assists,player_threes,player_points_rebounds_assists').split(',').map(x=>x.trim()).filter(Boolean);
     if(!requested.length||requested.length>8||requested.some(x=>!allowed.has(x)))return send(res,400,{error:'invalid_markets',allowed:[...allowed]});
