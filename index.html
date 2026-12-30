@@ -485,6 +485,8 @@ button.primary{background:linear-gradient(120deg,#e1d4ff,#bda6f5)!important;colo
  <div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" class="secondary" id="cqAddHistoricalLeg">Add selected player</button><button type="button" class="primary" id="cqRunHistoricalParlay">Analyze parlay</button><button type="button" class="secondary" id="cqClearHistoricalParlay">Clear legs</button></div>
  <div id="cqHistoricalLegs" class="ptMeta" style="margin-top:12px">No legs added. Select a player in Player Search first.</div>
  <div id="cqHistoricalParlayResult" aria-live="polite" style="margin-top:14px"></div>
+ <div class="row" style="justify-content:space-between;align-items:center;margin-top:18px"><b class="ptTitle">SAVED PARLAY ANALYSES</b><button type="button" class="secondary" id="cqRefreshHistory">Refresh history</button></div>
+ <div id="cqSavedParlayHistory" class="ptMeta" style="margin-top:8px">Loading saved analyses…</div>
  <p class="ptMeta" style="margin-top:10px">The combined estimate multiplies historical frequencies under an independence assumption. Correlated outcomes can make it materially wrong. Confidence intervals describe sampling uncertainty, not protection from injuries, role changes or future variance. No parlay is guaranteed to hit or profit.</p>
 </section>
 <details class="advancedTools"><summary>Pick journal · local tracking</summary><div class="grid advancedGrid"><section class="card wide"><div class="row"><h2 class="section">Pick journal</h2><span class="tag">LOCAL ONLY</span></div><div class="controls"><input id="pickName" placeholder="Player / market"><select id="pickSide"><option>Over</option><option>Under</option></select><input id="pickLine" type="number" step=".5" placeholder="Line"><button class="primary" id="addPick">Log pick</button></div><div id="pickSummary" class="summary"></div><div class="tablebox"><table class="table"><thead><tr><th>Selection</th><th>Side</th><th>Line</th><th>Result</th><th></th></tr></thead><tbody id="picks"><tr><td colspan="5" class="muted">No picks logged.</td></tr></tbody></table></div></section></div></details>
@@ -1165,6 +1167,25 @@ renderPicks();
  });
 
  const cqHistoricalCandidates=[];
+ async function loadCqParlayHistory(){
+  const target=$("cqSavedParlayHistory");if(!target)return;
+  target.textContent="Loading saved analyses…";
+  try{
+   const response=await fetch("/api/intelligence/history?limit=10");
+   const payload=await response.json();
+   if(!response.ok)throw new Error(payload.message||"Saved history is temporarily unavailable.");
+   const rows=Array.isArray(payload.data)?payload.data:[];
+   if(!rows.length){target.textContent="No saved parlay analyses yet. Your future analyses will appear here.";return;}
+   target.innerHTML=rows.map(row=>{
+    const analysis=row.payload&&row.payload.data?row.payload.data:{};
+    const legs=Array.isArray(analysis.legs)?analysis.legs:[];
+    const date=row.createdAt?new Date(row.createdAt).toLocaleString():"Date unavailable";
+    const rate=Number.isFinite(Number(analysis.independenceOnlyEstimatePct))?Number(analysis.independenceOnlyEstimatePct).toFixed(2)+"%":"—";
+    return '<div class="row" style="justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:flex-start"><div><b>'+esc(String(legs.length||analysis.legCount||0))+' legs · '+esc(rate)+' illustrative combined frequency</b><div class="ptMeta">'+esc(date)+' · '+esc(String(row.source||"historical analysis"))+'</div><div class="ptMeta">'+legs.map(leg=>esc(String(leg.label||"Player prop"))+' '+esc(String(leg.direction||"").toUpperCase())+' '+esc(String(leg.line??""))).join(" · ")+'</div></div><span class="tag">SAVED</span></div>';
+   }).join("");
+  }catch(error){target.textContent=error.message||"Could not load saved analyses.";}
+ }
+
  function renderCqHistoricalLegs(){
   const out=$("cqHistoricalLegs");
   out.innerHTML=cqHistoricalCandidates.length?cqHistoricalCandidates.map((leg,i)=>'<div class="row" style="justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)"><span>'+esc(leg.label)+' · '+esc(leg.direction.toUpperCase())+' '+esc(String(leg.line))+' '+esc(leg.stat.toUpperCase())+' · '+esc(leg.window)+'</span><button type="button" class="secondary" data-cq-remove="'+i+'">Remove</button></div>').join(""):'No legs added. Select a player in Player Search first.';
@@ -1194,10 +1215,13 @@ renderPicks();
    const data=payload.data,legs=data.legs||[];
    const rows=legs.map(leg=>'<tr><td>'+esc(leg.label)+'</td><td>'+esc(leg.direction.toUpperCase())+' '+esc(String(leg.line))+'</td><td>'+esc(String(leg.observedHitRate))+'%</td><td>'+esc(String(leg.sample))+'</td><td>'+esc(String(leg.confidenceInterval95.lowerPct))+'–'+esc(String(leg.confidenceInterval95.upperPct))+'%</td></tr>').join("");
    out.innerHTML='<div class="card" style="padding:12px;margin-bottom:10px"><div class="ptMeta">INDEPENDENCE-ONLY HISTORICAL ILLUSTRATION · NOT A FORECAST</div><div class="summary"><div><span class="muted">Combined frequency</span><b>'+esc(String(data.independenceOnlyEstimatePct))+'%</b></div><div><span class="muted">Illustrative 95% range</span><b>'+esc(String(data.independenceOnlyWilsonRange95Pct.lower))+'–'+esc(String(data.independenceOnlyWilsonRange95Pct.upper))+'%</b></div><div><span class="muted">Smallest sample</span><b>'+esc(String(data.smallestLegSample))+' games</b></div></div></div><div class="tablebox"><table class="table"><thead><tr><th>Player prop</th><th>Side/line</th><th>Hit rate</th><th>Games</th><th>95% sample interval</th></tr></thead><tbody>'+rows+'</tbody></table></div><ul class="ptMeta">'+(data.warnings||[]).map(w=>'<li>'+esc(w)+'</li>').join("")+'</ul>';
+   if(payload.persistence&&payload.persistence.saved){out.innerHTML+='<p class="ptMeta">Saved to your permanent COURTIQ history.</p>';loadCqParlayHistory();}
   }catch(error){out.textContent=error.message||"Parlay analysis unavailable.";}
   finally{button.disabled=false;button.textContent="Analyze parlay";}
  });
  renderCqHistoricalLegs();
+ $("cqRefreshHistory").addEventListener("click",loadCqParlayHistory);
+ loadCqParlayHistory();
 
  const parlayButton=$("cqCalculateParlay");
  if(parlayButton)parlayButton.addEventListener("click",()=>{
