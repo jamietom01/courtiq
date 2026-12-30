@@ -374,7 +374,7 @@ http.createServer(async(req,res)=>{
       const data=rows.map(row=>Object.fromEntries(headers.map((key,index)=>[key,row[index]]) )).map(row=>{
         const matchup=String(row.MATCHUP||''),opponent=(matchup.match(/(?:vs\.|@)\s*([A-Z]{2,3})$/)||[])[1]||null;
         const numeric=(key)=>row[key]===null||row[key]===undefined||row[key]===''?null:Number.isFinite(Number(row[key]))?Number(row[key]):null;
-        return {id:String(row.Game_ID||''),min:row.MIN??null,pts:numeric('PTS'),reb:numeric('REB'),ast:numeric('AST'),stl:numeric('STL'),blk:numeric('BLK'),fg3m:numeric('FG3M'),turnover:numeric('TOV'),fgm:numeric('FGM'),fga:numeric('FGA'),ftm:numeric('FTM'),fta:numeric('FTA'),plus_minus:numeric('PLUS_MINUS'),game:{date:row.GAME_DATE||null,opponent_abbreviation:opponent,opponent:{abbreviation:opponent},result:row.WL||null}};
+        return {id:String(row.Game_ID||''),min:row.MIN??null,pts:numeric('PTS'),reb:numeric('REB'),ast:numeric('AST'),stl:numeric('STL'),blk:numeric('BLK'),fg3m:numeric('FG3M'),fg_pct:numeric('FG_PCT'),fg3_pct:numeric('FG3_PCT'),turnover:numeric('TOV'),fgm:numeric('FGM'),fga:numeric('FGA'),ftm:numeric('FTM'),fta:numeric('FTA'),plus_minus:numeric('PLUS_MINUS'),game:{date:row.GAME_DATE||null,opponent_abbreviation:opponent,opponent:{abbreviation:opponent},homeAway:matchup.includes('vs.')?'home':'away',result:row.WL||null}};
       }).filter(row=>row.game.date);
       return send(res,200,{data,meta:{provider:'NBA Stats',source:'NBA.com playergamelog',player_id:id,season,count:data.length,unofficial:true}});
     }catch(error){return send(res,error.status||502,{error:'nba_stats_unavailable',message:error.message||'NBA player game log is temporarily unavailable.'});}
