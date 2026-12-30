@@ -504,6 +504,8 @@ http.createServer(async(req,res)=>{
         const markets=Object.keys(marketMap).join(',');
         if(!events.length)return send(res,404,{error:'no_upcoming_events',message:'The live-odds provider returned no upcoming NBA events.'});
         const propProviderErrors=[];
+        const providersUsed=new Set();
+        if(eventResult.meta&&eventResult.meta.provider)providersUsed.add(eventResult.meta.provider);
         const checkedEvents=events.slice(0,6);
         const propResults=[];
         let eventsAttempted=0;
@@ -515,6 +517,7 @@ http.createServer(async(req,res)=>{
             if(['odds_quota_exhausted','odds_provider_auth_failed','odds_provider_not_configured'].includes(odds.error))break;
             continue;
           }
+          if(odds.meta&&odds.meta.provider)providersUsed.add(odds.meta.provider);
           const found=[];
           const oddsEvent=Array.isArray(odds.data)?odds.data[0]:odds.data;
           for(const book of (oddsEvent&&Array.isArray(oddsEvent.bookmakers)?oddsEvent.bookmakers:[])){
@@ -587,8 +590,8 @@ http.createServer(async(req,res)=>{
         }
         if(chosen.length<targetLegs)return send(res,422,{error:'insufficient_evidence',message:mode==='safe'?'No selection currently meets the strict safety screen. No bet is the safest result; try again closer to tip-off.':'Not enough props meet the requested evidence screen. Reduce the number of picks or try again later.',meta:{propsEvaluated:valid.length,qualifiedPicks:chosen.length,requestedPicks:targetLegs,mode}});
         const legs=chosen.map((p,index)=>({index:index+1,label:p.player+' '+p.stat.toUpperCase(),playerId:p.playerId,stat:p.stat,direction:p.direction,line:p.line,observedHitRate:p.hitRate,sample:p.sample,average:p.average,confidenceInterval95:null,price:p.price,book:p.book,matchup:p.matchup,impliedPct:p.impliedPct,edgePct:p.edgePct,window:p.window,last5HitRate:p.last5HitRate,last5Games:p.last5Games}));
-        const data={mode,legs,legCount:legs.length,propsEvaluated:valid.length,source:'The Odds API live player props + ESPN public game logs',combinedHistoricalFrequencyOnlyPct:Number((legs.reduce((v,p)=>v*p.observedHitRate/100,1)*100).toFixed(3)),selectionPolicy:mode==='safe'?'Strict screen: exactly one pick max; at least 20 season games; at least 80% season hit rate; at least 70% last-10 and 80% last-5 hit rate; at least 5 percentage points over market-implied probability; American price -180 to -110. No qualifying pick means NO BET.':'Value screen; not a safety rating.',warnings:['Historical hit rates are descriptive, not calibrated future probabilities.','Safe mode intentionally returns at most one selection; a single is lower-complexity than a parlay but can still lose.','Player availability, starting status, minutes and sportsbook prices can change; independently verify before wagering.','No bet is preferred to a weak selection. No wager or parlay is guaranteed to win.']};
-        const meta={provider:'The Odds API + ESPN',fetchedAt:new Date().toISOString(),forecast:false,guarantee:false,mode,bookmakerPricesAreLive:true};
+        const data={mode,legs,legCount:legs.length,propsEvaluated:valid.length,source:[...providersUsed,'ESPN public game logs'].join(' + '),combinedHistoricalFrequencyOnlyPct:Number((legs.reduce((v,p)=>v*p.observedHitRate/100,1)*100).toFixed(3)),selectionPolicy:mode==='safe'?'Strict screen: exactly one pick max; at least 20 season games; at least 80% season hit rate; at least 70% last-10 and 80% last-5 hit rate; at least 5 percentage points over market-implied probability; American price -180 to -110. No qualifying pick means NO BET.':'Value screen; not a safety rating.',warnings:['Historical hit rates are descriptive, not calibrated future probabilities.','Safe mode intentionally returns at most one selection; a single is lower-complexity than a parlay but can still lose.','Player availability, starting status, minutes and sportsbook prices can change; independently verify before wagering.','No bet is preferred to a weak selection. No wager or parlay is guaranteed to win.']};
+        const meta={provider:[...providersUsed,'ESPN'].join(' + '),fetchedAt:new Date().toISOString(),forecast:false,guarantee:false,mode,bookmakerPricesAreLive:true};
         const persistence=await predictionStore.save({data,meta},'ai_live_parlay_builder',clientId);
         return send(res,200,{data,meta,persistence});
       }catch(error){
@@ -664,7 +667,7 @@ http.createServer(async(req,res)=>{
     return send(res,200,{...result,meta:{...result.meta,markets:requested,regions:['us'],refresh_seconds:20}});
   }
   if(url.pathname==='/api/health') return send(res,200,{ok:true,service:'COURTIQ',timestamp:new Date().toISOString()});
-  if(url.pathname==='/api/status') return send(res,200,{provider:'ESPN + BALLDONTLIE + The Odds API',configured:Boolean(process.env.BALLDONTLIE_API_KEY),oddsConfigured:Boolean(process.env.THE_ODDS_API_KEY),availableFeatures:['espn_player_search','espn_player_game_logs','espn_season_stats','espn_scoreboard','espn_injuries','player_directory','team_directory'],planDependentFeatures:['the_odds_api_live_nba_odds','the_odds_api_player_props','balldontlie_games','balldontlie_standings','balldontlie_season_averages','balldontlie_player_game_stats','balldontlie_injuries','balldontlie_player_props'],message:'ESPN public endpoints provide unofficial NBA player search, game logs, season stats, scoreboard, and injury data without a BALLDONTLIE key. BALLDONTLIE is optional; its advanced endpoints remain subscription-dependent.'});
+  if(url.pathname==='/api/status') return send(res,200,{provider:'ESPN + BALLDONTLIE + The Odds API + PropLine',configured:Boolean(process.env.BALLDONTLIE_API_KEY),oddsConfigured:Boolean(process.env.THE_ODDS_API_KEY||process.env.PROPLINE_API_KEY),availableFeatures:['espn_player_search','espn_player_game_logs','espn_season_stats','espn_scoreboard','espn_injuries','player_directory','team_directory'],planDependentFeatures:['the_odds_api_live_nba_odds','the_odds_api_player_props','propline_live_nba_odds','propline_player_props','balldontlie_games','balldontlie_standings','balldontlie_season_averages','balldontlie_player_game_stats','balldontlie_injuries','balldontlie_player_props'],message:'ESPN public endpoints provide unofficial NBA player search, game logs, season stats, scoreboard, and injury data. Live NBA odds and player props use The Odds API with PropLine as a configured backup.'});
   if(url.pathname==='/api/test-provider'){
     if(!process.env.BALLDONTLIE_API_KEY) return send(res,503,{ok:false,error:'provider_not_configured',message:'Add BALLDONTLIE_API_KEY in Railway Variables.'});
     try {
