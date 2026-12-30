@@ -64,7 +64,7 @@ async function nbaStatsGet(path){
  if(!response.ok)throw Object.assign(new Error('NBA Stats returned HTTP '+response.status),{status:response.status});
  const data=await response.json();
  if(!data||typeof data!=='object')throw Object.assign(new Error('NBA Stats returned an invalid response'),{status:502});
- nbaStatsCache.set(key,{data,expires:now+120000});if(nbaStatsCache.size>300)nbaStatsCache.delete(nbaStatsCache.keys().next().value);return data;
+ nbaStatsCache.set(key,{data,expires:now+120000,fetchedAt:new Date().toISOString()});if(nbaStatsCache.size>300)nbaStatsCache.delete(nbaStatsCache.keys().next().value);return data;
 }
 function nbaResultSet(payload){
  const sets=payload.resultSets||payload.resultSet||[];
@@ -361,7 +361,7 @@ http.createServer(async(req,res)=>{
       const payload=await nbaStatsGet('commonallplayers?LeagueID=00&Season='+encodeURIComponent(season)+'&IsOnlyCurrentSeason=1&Counter=0');
       const set=nbaResultSet(payload),headers=set?.headers||[],rows=set?.rowSet||[];
       const players=rows.map(row=>Object.fromEntries(headers.map((key,index)=>[key,row[index]]))).filter(row=>String(row.DISPLAY_FIRST_LAST||'').toLowerCase().includes(query.toLowerCase()));
-      return send(res,200,{data:players.map(row=>({id:String(row.PERSON_ID),first_name:row.DISPLAY_FIRST_LAST.split(' ').slice(0,-1).join(' '),last_name:row.DISPLAY_FIRST_LAST.split(' ').slice(-1)[0]||'',display_name:row.DISPLAY_FIRST_LAST,position:row.POSITION||null,team:row.TEAM_ABBREVIATION?{abbreviation:row.TEAM_ABBREVIATION,full_name:row.TEAM_NAME||null}:null,provider:'NBA_STATS'})),meta:{provider:'NBA Stats',source:'NBA.com commonallplayers',season,count:players.length}});
+      return send(res,200,{data:players.map(row=>({id:String(row.PERSON_ID),first_name:row.DISPLAY_FIRST_LAST.split(' ').slice(0,-1).join(' '),last_name:row.DISPLAY_FIRST_LAST.split(' ').slice(-1)[0]||'',display_name:row.DISPLAY_FIRST_LAST,position:row.POSITION||null,team:row.TEAM_ABBREVIATION?{abbreviation:row.TEAM_ABBREVIATION,full_name:row.TEAM_NAME||null}:null,provider:'NBA_STATS'})),meta:{provider:'NBA Stats',source:'NBA.com commonallplayers',season,count:players.length,fetched_at:nbaStatsCache.get('https://stats.nba.com/stats/commonallplayers?LeagueID=00&Season='+encodeURIComponent(season)+'&IsOnlyCurrentSeason=1&Counter=0')?.fetchedAt||null,cache_ttl_seconds:120}});
     }catch(error){return send(res,error.status||502,{error:'nba_stats_unavailable',message:error.message||'NBA player directory is temporarily unavailable.'});}
   }
   if(url.pathname.startsWith('/api/nba/players/')&&url.pathname.endsWith('/games')){
@@ -376,7 +376,7 @@ http.createServer(async(req,res)=>{
         const numeric=(key)=>row[key]===null||row[key]===undefined||row[key]===''?null:Number.isFinite(Number(row[key]))?Number(row[key]):null;
         return {id:String(row.Game_ID||''),min:row.MIN??null,pts:numeric('PTS'),reb:numeric('REB'),ast:numeric('AST'),stl:numeric('STL'),blk:numeric('BLK'),fg3m:numeric('FG3M'),fg_pct:numeric('FG_PCT'),fg3_pct:numeric('FG3_PCT'),turnover:numeric('TOV'),fgm:numeric('FGM'),fga:numeric('FGA'),ftm:numeric('FTM'),fta:numeric('FTA'),plus_minus:numeric('PLUS_MINUS'),game:{date:row.GAME_DATE||null,opponent_abbreviation:opponent,opponent:{abbreviation:opponent},homeAway:matchup.includes('vs.')?'home':'away',result:row.WL||null}};
       }).filter(row=>row.game.date);
-      return send(res,200,{data,meta:{provider:'NBA Stats',source:'NBA.com playergamelog',player_id:id,season,count:data.length,unofficial:true}});
+      return send(res,200,{data,meta:{provider:'NBA Stats',source:'NBA.com playergamelog',player_id:id,season,count:data.length,unofficial:true,fetched_at:nbaStatsCache.get('https://stats.nba.com/stats/playergamelog?PlayerID='+encodeURIComponent(id)+'&Season='+encodeURIComponent(season)+'&SeasonType=Regular%20Season')?.fetchedAt||null,cache_ttl_seconds:120}});
     }catch(error){return send(res,error.status||502,{error:'nba_stats_unavailable',message:error.message||'NBA player game log is temporarily unavailable.'});}
   }
   if(url.pathname.startsWith('/api/nba/players/')&&url.pathname.endsWith('/props')){
@@ -396,7 +396,7 @@ http.createServer(async(req,res)=>{
         return {pts:numeric('PTS'),reb:numeric('REB'),ast:numeric('AST'),fg3m:numeric('FG3M'),game:{date:row.GAME_DATE||null}};
       }).filter(row=>row.game.date);
       const analysis=analyzePropRows(data,{stat,line});
-      return send(res,200,{data:analysis,meta:{provider:'NBA Stats',source:'NBA.com playergamelog',player_id:id,season,stat,line,count:data.length,unofficial:true,fetched_at:new Date().toISOString()}});
+      return send(res,200,{data:analysis,meta:{provider:'NBA Stats',source:'NBA.com playergamelog',player_id:id,season,stat,line,count:data.length,unofficial:true,fetched_at:nbaStatsCache.get('https://stats.nba.com/stats/playergamelog?PlayerID='+encodeURIComponent(id)+'&Season='+encodeURIComponent(season)+'&SeasonType=Regular%20Season')?.fetchedAt||null,cache_ttl_seconds:120}});
     }catch(error){return send(res,error.status||502,{error:'nba_stats_unavailable',message:error.message||'NBA player prop history is temporarily unavailable.'});}
   }
   if(url.pathname==='/api/espn/games'){
