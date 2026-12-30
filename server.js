@@ -90,7 +90,7 @@ async function espnFreshSiteGet(path,ttl=15000){
  espnCache.set(key,{data,expires:now+ttl,fetchedAt:new Date().toISOString()});if(espnCache.size>300)espnCache.delete(espnCache.keys().next().value);return data;
 }
 async function espnSiteGet(path){
- const key='https://site.api.espn.com'+path,now=Date.now(),hit=espnCache.get(key);
+ const key='https://site.web.api.espn.com'+path,now=Date.now(),hit=espnCache.get(key);
  if(hit&&hit.expires>now)return hit.data;
  const response=await fetch(key,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 COURTIQ/1.0','Referer':'https://www.espn.com/','Origin':'https://www.espn.com'},signal:AbortSignal.timeout(12000)});
  if(!response.ok)throw Object.assign(new Error('ESPN scoreboard returned HTTP '+response.status),{status:response.status});
@@ -431,7 +431,7 @@ http.createServer(async(req,res)=>{
         }
       }
       events.sort((a,b)=>String(a.datetime||a.date).localeCompare(String(b.datetime||b.date)));
-      const scoreCache=espnCache.get('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates='+startDate.replace(/-/g,''));
+      const scoreCache=espnCache.get('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates='+startDate.replace(/-/g,''));
       return send(res,200,{data:events,meta:{provider:'ESPN',source:'ESPN public NBA scoreboard',fetched_at:scoreCache?.fetchedAt||new Date().toISOString(),cache_ttl_seconds:30,start_date:startDate,end_date:endDate,totalReturned:events.length,complete:true,unofficial:true,integrity_note:'Schedule times are provider-supplied UTC timestamps rendered in the viewer’s local timezone. A successful refresh confirms feed delivery, not that every game status is instantaneous.'}});
     }catch(error){
       // ESPN's public scoreboard can intermittently deny requests from cloud hosts.
