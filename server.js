@@ -501,7 +501,6 @@ http.createServer(async(req,res)=>{
               return name===item.player.toLowerCase();
             })||espnAthleteItems(search)[0];
             if(!athlete)return null;
-            const refMatch=athlete.$ref&&athlete.$ref.match(/athletes\/(\d+)/);
             const nbaLink=String(athlete.link&&athlete.link.web||'').match(/\/nba\/player\/_\/id\/(\d+)/i);
             const uidMatch=String(athlete.uid||'').match(/~a:(\d+)/i);
             const refMatch=String(athlete.$ref||'').match(/athletes\/(\d+)/);
