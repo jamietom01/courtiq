@@ -62,3 +62,28 @@ test('calculates contextual PRA splits from all three component stats', () => {
   assert.equal(bos.average, 24);
   assert.equal(bos.over, 1);
 });
+
+test('reports minutes trend and schedule spacing without inventing missing context', () => {
+  const rows = [
+    { pts: 20, min: 36, game: { date: '2026-12-20T00:00:00Z' } },
+    { pts: 18, min: 34, game: { date: '2026-12-18T00:00:00Z' } },
+    { pts: 22, min: 32, game: { date: '2026-12-16T00:00:00Z' } },
+    { pts: 16, min: 30, game: { date: '2026-12-14T00:00:00Z' } },
+    { pts: 19, min: 28, game: { date: '2026-12-12T00:00:00Z' } },
+    { pts: 14, min: 26, game: { date: '2026-12-10T00:00:00Z' } },
+    { pts: 15, min: 24, game: { date: '2026-12-08T00:00:00Z' } }
+  ];
+  const result = analyzePropRows(rows, { stat: 'pts', line: 18.5 });
+  assert.equal(result.context.minutes.gamesWithMinutes, 7);
+  assert.equal(result.context.minutes.last5Average, 32);
+  assert.equal(result.context.minutes.previous5Average, 25);
+  assert.equal(result.context.minutes.recentChange, 7);
+  assert.equal(result.context.schedule.daysSincePreviousGame, 2);
+});
+
+test('does not fabricate minute or rest context when provider fields are absent', () => {
+  const result = analyzePropRows([{ pts: 10 }, { pts: 12 }], { stat: 'pts', line: 11 });
+  assert.equal(result.context.minutes.seasonAverage, null);
+  assert.equal(result.context.minutes.last5Average, null);
+  assert.equal(result.context.schedule.daysSincePreviousGame, null);
+});
