@@ -440,7 +440,8 @@ http.createServer(async(req,res)=>{
             const leg=buildHistoricalLeg(candidate,analysis);
             return {...leg,playerId:String(candidate.playerId),stat,season,availableGames:analysis.sample};
           }));
-          const data={...evaluateParlayLegs(built),legs:evaluateParlayLegs(built).legs.map((leg,index)=>({...leg,playerId:built[index].playerId,stat:built[index].stat,season:built[index].season,availableGames:built[index].availableGames}))};
+          const evaluated=evaluateParlayLegs(built);
+          const data={...evaluated,legs:evaluated.legs.map((leg,index)=>({...leg,playerId:built[index].playerId,stat:built[index].stat,season:built[index].season,availableGames:built[index].availableGames}))};
           const meta={source:'ESPN public player game logs',historicalOnly:true,calibratedProbability:false,guarantee:false,correlationAdjusted:false,fetched_at:new Date().toISOString()};
           const persistence=await predictionStore.save({data,meta},'historical_player_game_log_parlay');
           return send(res,200,{data,meta,persistence});
