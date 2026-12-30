@@ -54,3 +54,13 @@ test('provides a Wilson uncertainty interval that widens with small samples', ()
   assert.ok(large.lowerPct > small.lowerPct);
   assert.ok(large.upperPct < small.upperPct);
 });
+
+test('flags multiple legs built from the same player as correlated', () => {
+  const result = evaluateParlayLegs([
+    { label: 'Player points over', hitRate: 70, sample: 20, playerId: '123', stat: 'pts' },
+    { label: 'Player assists over', hitRate: 65, sample: 20, playerId: '123', stat: 'ast' },
+    { label: 'Other player rebounds', hitRate: 60, sample: 20, playerId: '456', stat: 'reb' }
+  ]);
+  assert.deepEqual(result.repeatedPlayerLegs, [{ playerId: '123', count: 2 }]);
+  assert.ok(result.warnings.some(warning => warning.includes('same player')));
+});
