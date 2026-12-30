@@ -411,9 +411,11 @@ http.createServer(async(req,res)=>{
     }
   }
   if(url.pathname==='/api/intelligence/history'&&req.method==='GET'){
-    const result=await predictionStore.list(url.searchParams.get('limit'));
-    if(!result.available)return send(res,503,{error:'prediction_history_unavailable',reason:result.reason,message:'Persistent prediction history is not available until PostgreSQL is connected.'});
-    return send(res,200,{data:result.rows,meta:{count:result.rows.length,limit:Math.max(1,Math.min(100,Math.floor(Number(url.searchParams.get('limit'))||30))),source:'COURTIQ PostgreSQL prediction history'}}); 
+    const ownerToken=url.searchParams.get('client_id')||'';
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(ownerToken))return send(res,401,{error:'history_session_required',message:'A valid browser history session is required.'});
+    const result=await predictionStore.list(ownerToken,url.searchParams.get('limit'));
+    if(!result.available)return send(res,503,{error:'prediction_history_unavailable',reason:result.reason,message:'Persistent prediction history is not available right now.'});
+    return send(res,200,{data:result.rows,meta:{count:result.rows.length,limit:Math.max(1,Math.min(100,Math.floor(Number(url.searchParams.get('limit')))||30)),source:'COURTIQ PostgreSQL prediction history',sessionScoped:true}});
   }
   if(url.pathname==='/api/intelligence/parlay'&&req.method==='POST'){
     let body='';
@@ -421,6 +423,8 @@ http.createServer(async(req,res)=>{
     req.on('end',async()=>{
       try{
         const payload=JSON.parse(body||'{}');
+        const clientId=String(payload.clientId||'');
+        if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientId))throw new TypeError('Browser history session is missing. Refresh the page and try again.');
         if(Array.isArray(payload.candidates)){
           const candidates=payload.candidates;
           if(candidates.length<2||candidates.length>8)return send(res,400,{error:'invalid_candidate_count',message:'Provide 2 to 8 player-prop candidates.'});
@@ -443,12 +447,12 @@ http.createServer(async(req,res)=>{
           const evaluated=evaluateParlayLegs(built);
           const data={...evaluated,legs:evaluated.legs.map((leg,index)=>({...leg,playerId:built[index].playerId,stat:built[index].stat,season:built[index].season,availableGames:built[index].availableGames}))};
           const meta={source:'ESPN public player game logs',historicalOnly:true,calibratedProbability:false,guarantee:false,correlationAdjusted:false,fetched_at:new Date().toISOString()};
-          const persistence=await predictionStore.save({data,meta},'historical_player_game_log_parlay');
+          const persistence=await predictionStore.save({data,meta},'historical_player_game_log_parlay',clientId);
           return send(res,200,{data,meta,persistence});
         }
         const data=evaluateParlayLegs(payload.legs);
         const meta={source:'user-supplied historical hit rates',forecast:false,guarantee:false};
-        const persistence=await predictionStore.save({data,meta},'user_supplied_historical_parlay');
+        const persistence=await predictionStore.save({data,meta},'user_supplied_historical_parlay',clientId);
         return send(res,200,{data,meta,persistence});
       }catch(error){
         return send(res,400,{error:'invalid_parlay_request',message:error.message||'Provide valid parlay candidates.'});
