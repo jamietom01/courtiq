@@ -108,7 +108,7 @@ async function oddsApiGet(path,params){
   try{
     const response=await fetch('https://api.the-odds-api.com/v4'+path+'?'+query.toString(),{headers:{'x-api-key':apiKey,Accept:'application/json'},signal:AbortSignal.timeout(12000)});
     const body=await response.json().catch(()=>null);
-    if(!response.ok)return {error:'odds_provider_error',status:response.status,message:response.status===401?'The Odds API rejected the configured key.':response.status===429?'The Odds API quota or rate limit was reached.':'The Odds API request failed.',provider_message:body&&body.message?String(body.message).slice(0,300):null};
+    if(!response.ok){const providerMessage=body&&body.message?String(body.message).slice(0,300):null;const quotaReached=response.status===429||/quota (has been )?reached|usage quota|requests? remaining/i.test(providerMessage||'');return {error:quotaReached?'odds_quota_exhausted':response.status===401?'odds_provider_auth_failed':'odds_provider_error',status:quotaReached?429:response.status,message:quotaReached?'The live-odds provider has exhausted its usage quota. Renew or upgrade the provider plan, then retry.':response.status===401?'The Odds API rejected the configured key.':'The Odds API request failed.',provider_message:providerMessage};}
     const payload={data:body,meta:{provider:'The Odds API',requests_remaining:response.headers.get('x-requests-remaining'),requests_used:response.headers.get('x-requests-used'),requests_last:response.headers.get('x-requests-last'),fetched_at:new Date().toISOString()}};
     oddsProviderCache.set(cacheKey,{payload,expiresAt:now+20000});
     if(oddsProviderCache.size>100)oddsProviderCache.delete(oddsProviderCache.keys().next().value);
