@@ -1368,6 +1368,50 @@ renderPicks();
   finally{button.disabled=false;button.textContent="✦ BUILD MY PARLAY";}
  });
  renderCqHistoricalLegs();
+
+ async function refreshCq2LiveBoard(){
+  const status=$("cq2LiveStatus"),gamesEl=$("cq2Games"),injuriesEl=$("cq2Injuries");
+  const refresh=$("cq2Refresh");if(refresh){refresh.disabled=true;refresh.textContent="Refreshing…";}
+  if(status)status.textContent="UPDATING LIVE DATA";
+  try{
+   const [gameResponse,injuryResponse]=await Promise.all([
+    fetch("/api/espn/games",{cache:"no-store"}),
+    fetch("/api/espn/injuries",{cache:"no-store"})
+   ]);
+   const [gamePayload,injuryPayload]=await Promise.all([gameResponse.json(),injuryResponse.json()]);
+   if(!gameResponse.ok)throw new Error(gamePayload.message||"NBA scoreboard unavailable.");
+   const games=Array.isArray(gamePayload.data)?gamePayload.data:[];
+   const live=games.filter(g=>String(g.status_state||g.state||"").toLowerCase()==="in");
+   $("cq2GameCount").textContent=String(games.length);
+   $("cq2LiveCount").textContent=String(live.length);
+   $("cq2Updated").textContent="Updated "+new Date().toLocaleTimeString();
+   gamesEl.innerHTML=games.length?games.map(g=>{
+    const home=esc(g.home_team||"Home"),away=esc(g.visitor_team||"Away");
+    const score=g.home_score!==null&&g.visitor_score!==null?'<b>'+esc(String(g.visitor_score))+' – '+esc(String(g.home_score))+'</b>':'<b>—</b>';
+    const state=String(g.status_state||g.state||"").toLowerCase();
+    const stateLabel=state==="in"?"LIVE":state==="post"?"FINAL":esc(g.status||"Scheduled");
+    return '<div class="cq2Game"><div><b>'+away+' @ '+home+'</b><small>'+esc(new Date(g.datetime||g.date).toLocaleString())+'</small></div><div class="cq2Score">'+score+'<small>'+stateLabel+'</small></div></div>';
+   }).join(""):'<div class="empty">No NBA games returned for this date.</div>';
+   if(!injuryResponse.ok)throw new Error(injuryPayload.message||"Injury feed unavailable.");
+   const teams=Array.isArray(injuryPayload.data?.injuries)?injuryPayload.data.injuries:[];
+   const rows=teams.flatMap(team=>(Array.isArray(team.injuries)?team.injuries:[]).map(item=>({team:team.displayName||team.name||"NBA",item})));
+   $("cq2InjuryCount").textContent=String(rows.length);
+   injuriesEl.innerHTML=rows.length?rows.slice(0,35).map(({team,item})=>{
+    const athlete=item.athlete?.displayName||[item.athlete?.firstName,item.athlete?.lastName].filter(Boolean).join(" ")||"Player";
+    const detail=item.details?.type||item.details?.detail||"";
+    const statusText=item.status||item.details?.fantasyStatus?.description||"Status unknown";
+    const note=item.shortComment||item.longComment||"No additional injury detail provided.";
+    return '<div class="cq2Injury"><b>'+esc(athlete)+' · '+esc(statusText)+'</b><small>'+esc(team)+(detail?' · '+esc(detail):'')+'</small><div>'+esc(note)+'</div></div>';
+   }).join(""):'<div class="empty">No injury records returned. Missing records do not mean a player is cleared.</div>';
+   if(status)status.textContent="LIVE DATA CONNECTED";
+  }catch(error){
+   if(status)status.textContent="DATA FEED ISSUE";
+   if(gamesEl&&!gamesEl.textContent.trim())gamesEl.textContent=error.message;
+   if(injuriesEl)injuriesEl.innerHTML='<div class="empty">'+esc(error.message||"Injury feed unavailable.")+'</div>';
+  }finally{if(refresh){refresh.disabled=false;refresh.textContent="Refresh now";}}
+ }
+ $("cq2Refresh")?.addEventListener("click",refreshCq2LiveBoard);
+ refreshCq2LiveBoard();
  $("cqRefreshHistory").addEventListener("click",loadCqParlayHistory);
  loadCqParlayHistory();
 
