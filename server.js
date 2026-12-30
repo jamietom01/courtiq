@@ -699,7 +699,10 @@ http.createServer(async(req,res)=>{
           for(const outcome of market.outcomes||[]){
             const name=String(outcome.name||'').trim(),price=Number(outcome.price);
             if(!name||!Number.isFinite(price))continue;
-            const key=name.toLowerCase(),updated=market.last_update||book.last_update||null,prior=best.get(key);
+            const key=name.toLowerCase();
+            const homeName=String(event.home_team||'').trim().toLowerCase(),awayName=String(event.away_team||'').trim().toLowerCase();
+            if(key!==homeName&&key!==awayName)continue;
+            const updated=market.last_update||book.last_update||null,prior=best.get(key);
             if(!prior||price>prior.price)best.set(key,{name,price,book:book.title||book.key||'Sportsbook',updated});
             if(updated&&(!latestUpdate||String(updated)>String(latestUpdate)))latestUpdate=updated;
           }
