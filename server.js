@@ -518,7 +518,7 @@ http.createServer(async(req,res)=>{
             const implied=item.price>0?100/(1+item.price/100):100/(1+100/Math.abs(item.price));
             const edge=hitRate-implied;
             const recentDirectionRate=item.direction==='over'?recent?.overRate:recent?.underRate;
-            return {...item,playerId:id,hitRate:Number(hitRate.toFixed(2)),sample:sample.games,average:Number(sample.average.toFixed(2)),last5Games:analysis.windows?.last5?.games||0,last5HitRate:Number.isFinite(recentDirectionRate)?Number(recentDirectionRate.toFixed(2)):null,impliedPct:Number(implied.toFixed(2)),edgePct:Number(edge.toFixed(2)),window:sample===recent?'last10':'season'};
+            return {...item,playerId:id,hitRate:Number(hitRate.toFixed(2)),sample:sample.games,average:Number(sample.average.toFixed(2)),last5Games:analysis.windows?.last5?.games||0,last5HitRate:Number.isFinite(item.direction==='over'?analysis.windows?.last5?.overRate:analysis.windows?.last5?.underRate)?Number((item.direction==='over'?analysis.windows.last5.overRate:analysis.windows.last5.underRate).toFixed(2)):null,last10Games:recent?.games||0,last10HitRate:Number.isFinite(recentDirectionRate)?Number(recentDirectionRate.toFixed(2)):null,impliedPct:Number(implied.toFixed(2)),edgePct:Number(edge.toFixed(2)),window:sample===recent?'last10':'season'};
           }catch(_){return null;}
         }));
         const valid=scored.filter(Boolean);
@@ -528,7 +528,7 @@ http.createServer(async(req,res)=>{
         for(const pick of valid){
           if(chosen.length>=targetLegs)break;
           if(seenPlayers.has(pick.playerId))continue;
-          if(mode==='safe'&&(pick.sample<20||pick.hitRate<80||pick.edgePct<5||pick.price<-180||pick.price>-110||pick.last5Games<5||pick.last5HitRate<80||!Number.isFinite(pick.last5HitRate)||!recent||recent.games<8||!Number.isFinite(recentDirectionRate)||recentDirectionRate<70))continue;
+          if(mode==='safe'&&(pick.sample<20||pick.hitRate<80||pick.edgePct<5||pick.price<-180||pick.price>-110||pick.last5Games<5||pick.last5HitRate<80||!Number.isFinite(pick.last5HitRate)||pick.last10Games<8||!Number.isFinite(pick.last10HitRate)||pick.last10HitRate<70))continue;
           if(mode==='value'&&(pick.sample<10||pick.edgePct<3))continue;
           seenPlayers.add(pick.playerId);chosen.push(pick);
         }
