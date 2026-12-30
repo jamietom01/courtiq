@@ -439,6 +439,32 @@ button:active{transform:scale(.99)}
 @media(min-width:700px){.wrap{padding:22px 18px 50px}.playerTerminal{grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr)!important}#gamesPanel{margin-top:10px!important}}
 @media(max-width:420px){.wrap{padding:12px 10px 30px}.top{margin-bottom:6px}.status{font-size:9px}.gameControls{grid-template-columns:1fr 1fr}#cqHistoricalParlayLab>.grid{grid-template-columns:1fr 1fr!important}#cqHistoricalParlayLab .row button{font-size:11px}.ptRecentTiles{gap:4px}.ptRecentTiles>*{padding:7px 2px;font-size:10px}}
 
+
+.cqBotPanel{margin:14px 0 18px;padding:14px;background:#202622;border:1px solid #536057;border-radius:14px}
+.cqBotHeader{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.cqBotIcon{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#56c995;color:#10251a;font-size:18px}
+.cqBotHeader b{display:block;font-size:12px;letter-spacing:.09em;color:#69e3ad}
+.cqBotHeader small{display:block;color:#aeb9b1;font-size:10px;margin-top:2px}
+.cqBotControls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.cqBotControls label{font-size:10px;color:#aeb9b1}
+.cqBotControls select{display:block;width:100%;margin-top:5px;padding:10px;background:#343c37;color:#f6f8f6;border:1px solid #505b53;border-radius:9px}
+.cqBuildButton{width:100%;padding:14px;background:#5bd09a!important;color:#10251a!important;border-color:#5bd09a!important;font-weight:900;letter-spacing:.04em}
+.cqBotSlip{margin-top:12px}
+.cqSlipTop{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-bottom:10px;border-bottom:1px solid #48534b;font-size:12px}
+.cqSlipTop b{color:#eaf4ed}
+.cqSlipMode{font-size:9px;letter-spacing:.08em;color:#62dda7}
+.cqSlipLeg{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid #414b44;align-items:flex-start}
+.cqSlipCheck{flex:0 0 22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#4fbd91;color:#0c251a;font-weight:900}
+.cqSlipLegMain{min-width:0}
+.cqSlipLegMain b{display:block;font-size:13px;color:#f6f8f6}
+.cqSlipLegMain small{display:block;font-size:10px;color:#b1bdb5;margin-top:3px}
+.cqSlipSummary{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px}
+.cqSlipSummary>div{background:#343c37;border-radius:9px;padding:9px;min-width:0}
+.cqSlipSummary small{display:block;font-size:9px;color:#aeb9b1}
+.cqSlipSummary b{display:block;font-size:16px;margin-top:3px}
+.cqSlipDisclaimer{font-size:9px;line-height:1.4;color:#aeb9b1;margin:10px 0 0}
+@media(max-width:390px){.cqBotControls{grid-template-columns:1fr}.cqSlipSummary b{font-size:13px}}
+
 </style>
 </head>
 <body><main class="wrap">
@@ -560,6 +586,16 @@ button:active{transform:scale(.99)}
 <section class="card wide" id="cqHistoricalParlayLab" style="margin:18px 0;padding:18px">
  <div class="row" style="justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><div class="ptTitle">PLAYER-LOG PARLAY INTELLIGENCE</div><h2 class="section" style="margin:5px 0">Your parlay slip</h2></div><span class="tag">HISTORICAL EVIDENCE · NOT A GUARANTEE</span></div>
  <p class="muted">Choose a player in the search box, select a stat and line, then add that pick to your slip. Review the picks together before you analyze them.</p>
+ <div class="cqBotPanel" id="cqAiBuilder">
+  <div class="cqBotHeader"><span class="cqBotIcon">✦</span><div><b>AI PARLAY BUILDER</b><small>Finds live player props and checks recent game logs</small></div></div>
+  <div class="cqBotControls">
+   <label>Strategy<select id="cqBotMode"><option value="safe">Safest picks</option><option value="value">Best value</option></select></label>
+   <label>Number of picks<select id="cqBotLegs"><option value="2">2 picks</option><option value="3" selected>3 picks</option><option value="4">4 picks</option><option value="5">5 picks</option></select></label>
+  </div>
+  <button type="button" class="primary cqBuildButton" id="cqBuildMyParlay">✦ BUILD MY PARLAY</button>
+  <div id="cqBotStatus" class="ptMeta" aria-live="polite">The bot checks available live player-prop lines against historical NBA game logs. Live odds provider required.</div>
+  <div id="cqBotSlip" class="cqBotSlip" aria-live="polite"></div>
+ </div>
  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:14px 0">
   <label class="muted">Stat<select id="cqHistStat" style="display:block;width:100%;margin-top:5px"><option value="pts">Points</option><option value="reb">Rebounds</option><option value="ast">Assists</option><option value="fg3m">Threes</option><option value="pra">PRA</option></select></label>
   <label class="muted">Line<input id="cqHistLine" type="number" min="0" step="0.5" placeholder="e.g. 24.5" style="display:block;width:100%;margin-top:5px"></label>
@@ -1266,7 +1302,7 @@ renderPicks();
   const target=$("cqSavedParlayHistory");if(!target)return;
   target.textContent="Loading saved analyses…";
   try{
-   const response=await fetch("/api/intelligence/history?limit=10");
+   const sessionId=cqHistorySessionId();if(!sessionId){target.textContent="Browser storage unavailable; saved slips cannot be loaded.";return;}\n   const response=await fetch("/api/intelligence/history?client_id="+encodeURIComponent(sessionId)+"&limit=10");
    const payload=await response.json();
    if(!response.ok)throw new Error(payload.message||"Saved history is temporarily unavailable.");
    const rows=Array.isArray(payload.data)?payload.data:[];
@@ -1313,6 +1349,22 @@ renderPicks();
    if(payload.persistence&&payload.persistence.saved){out.innerHTML+='<p class="ptMeta">Saved to your permanent COURTIQ history.</p>';loadCqParlayHistory();}
   }catch(error){out.textContent=error.message||"Parlay analysis unavailable.";}
   finally{button.disabled=false;button.textContent="Analyze parlay";}
+ });
+ $("cqBuildMyParlay").addEventListener("click",async()=>{
+  const button=$("cqBuildMyParlay"),status=$("cqBotStatus"),slip=$("cqBotSlip");
+  const clientId=cqHistorySessionId();
+  if(!clientId){status.textContent="Browser storage is unavailable. Enable it to save your slips.";return;}
+  button.disabled=true;button.textContent="BUILDING YOUR PARLAY…";status.textContent="Checking live NBA markets, matching player histories, and filtering weak picks…";slip.innerHTML="";
+  try{
+   const response=await fetch("/api/intelligence/build",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({clientId,mode:$("cqBotMode").value,legs:Number($("cqBotLegs").value)})});
+   const payload=await response.json();if(!response.ok)throw new Error(payload.message||payload.error||"The AI builder is unavailable.");
+   const data=payload.data||{},legs=data.legs||[];
+   const money=value=>{const n=Number(value);return n>0?"+"+n:String(n);};
+   slip.innerHTML='<div class="cqSlipTop"><b>✦ YOUR AI-BUILT PARLAY</b><span class="cqSlipMode">'+(data.mode==="safe"?"SAFEST PICKS":"BEST VALUE")+'</span></div>'+legs.map((leg,index)=>'<div class="cqSlipLeg"><span class="cqSlipCheck">✓</span><div class="cqSlipLegMain"><b>'+esc(leg.label.replace(/\b(PTS|REB|AST|FG3M|PRA)\b/,m=>({PTS:"Points",REB:"Rebounds",AST:"Assists",FG3M:"Threes",PRA:"PRA"}[m])))+' · '+esc(leg.direction.toUpperCase())+' '+esc(String(leg.line))+'</b><small>'+esc(leg.matchup||"NBA")+' · '+esc(leg.book||"Bookmaker")+'</small><small>Historical hit rate: '+esc(String(leg.observedHitRate))+'% · '+esc(String(leg.sample))+' games · Odds '+esc(money(leg.price))+'</small></div></div>').join('')+'<div class="cqSlipSummary"><div><small>Selections</small><b>'+legs.length+'</b></div><div><small>Props checked</small><b>'+esc(String(data.propsEvaluated||0))+'</b></div><div><small>Historical combined frequency*</small><b>'+esc(String(data.combinedHistoricalFrequencyOnlyPct))+'%</b></div></div><p class="cqSlipDisclaimer">*Illustrative only, not a true parlay probability or guarantee. Legs may be correlated. Recheck availability and prices before betting.</p>';
+   status.textContent="Built from live bookmaker player props and ESPN historical logs · "+new Date(payload.meta?.fetchedAt||Date.now()).toLocaleTimeString();
+   if(payload.persistence?.saved)loadCqParlayHistory();
+  }catch(error){status.textContent=error.message||"Could not build a parlay.";slip.innerHTML="";}
+  finally{button.disabled=false;button.textContent="✦ BUILD MY PARLAY";}
  });
  renderCqHistoricalLegs();
  $("cqRefreshHistory").addEventListener("click",loadCqParlayHistory);
