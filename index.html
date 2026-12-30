@@ -465,6 +465,14 @@ button.primary{background:linear-gradient(120deg,#e1d4ff,#bda6f5)!important;colo
  <p class="ptMeta" style="margin-top:10px">Break-even rate is derived from the combined offered price, not a prediction. Multiplying implied probabilities assumes independent legs; same-game legs can be correlated and may be priced differently by the sportsbook. Returns exclude any void-leg rules.</p>
 </section>
 
+
+<section class="card wide" id="cqLiveOddsPanel" style="margin:18px 0;padding:18px">
+ <div class="row" style="justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><div class="ptTitle">LIVE BOOKMAKER FEED</div><h2 class="section" style="margin:5px 0">NBA odds and player props</h2></div><span class="tag">EXTERNAL ODDS FEED</span></div>
+ <p class="muted">Fetch current US bookmaker moneylines, spreads and totals. Open an event to request supported player prop markets. Availability varies by sportsbook and event.</p>
+ <button type="button" class="primary" id="cqLoadLiveOdds">Refresh live NBA odds</button>
+ <div id="cqLiveOddsStatus" class="ptMeta" style="margin-top:10px">Requires THE_ODDS_API_KEY in Railway Variables. No odds are fabricated when the feed is unavailable.</div>
+ <div id="cqLiveOddsEvents" style="margin-top:12px"></div>
+</section>
 <section class="card wide" id="cqHistoricalParlayLab" style="margin:18px 0;padding:18px">
  <div class="row" style="justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><div class="ptTitle">PLAYER-LOG PARLAY INTELLIGENCE</div><h2 class="section" style="margin:5px 0">Build from real historical game logs</h2></div><span class="tag">HISTORICAL EVIDENCE · NOT A GUARANTEE</span></div>
  <p class="muted">Select an ESPN player in Player Search, choose a stat and line, then add the leg. Add 2–8 legs to compare each historical hit rate and the sample-size uncertainty. This is not a live sportsbook market or a calibrated future probability.</p>
@@ -1136,6 +1144,25 @@ renderPicks();
   if(panel)panel.open=true;
  }));
 
+
+
+ function renderCqLiveOdds(events){
+  const out=$("cqLiveOddsEvents");
+  if(!Array.isArray(events)||!events.length){out.innerHTML='<p class="ptMeta">No live or upcoming NBA events were returned by the odds provider.</p>';return;}
+  out.innerHTML=events.map(event=>{
+   const time=event.commence_time?new Date(event.commence_time).toLocaleString():"Start time unavailable";
+   const books=(event.bookmakers||[]).map(book=>'<div style="padding:8px 0;border-top:1px solid var(--line)"><b>'+esc(book.title||book.key)+'</b> · '+esc(book.last_update||"")+'<div class="ptMeta">'+(book.markets||[]).map(m=>esc(m.key)+': '+(m.outcomes||[]).map(o=>esc(o.name)+(o.point!==undefined?' '+esc(String(o.point)):'')+' ('+esc(String(o.price))+')').join(' · ')).join('<br>')+'</div></div>').join('');
+   return '<div class="card" style="padding:12px;margin:10px 0"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(event.away_team)+' @ '+esc(event.home_team)+'</b><span class="ptMeta">'+esc(time)+'</span></div><button type="button" class="secondary" data-cq-event="'+esc(event.id)+'" style="margin-top:8px">Load player props</button><div style="margin-top:8px">'+(books||'<span class="ptMeta">No bookmaker prices returned.</span>')+'</div><div id="cqEventProps-'+esc(event.id)+'" class="ptMeta" style="margin-top:8px"></div></div>';
+  }).join('');
+  out.querySelectorAll('[data-cq-event]').forEach(button=>button.addEventListener('click',async()=>{
+   const eventId=button.dataset.cqEvent,target=$("cqEventProps-"+eventId);button.disabled=true;button.textContent="Loading props…";
+   try{const response=await fetch('/api/odds/nba/events/'+encodeURIComponent(eventId)+'/props',{cache:'no-store'}),payload=await response.json();if(!response.ok)throw new Error(payload.message||payload.error||'Player props unavailable.');const books=payload.data?.bookmakers||[];target.innerHTML=books.map(book=>'<div><b>'+esc(book.title||book.key)+'</b><br>'+(book.markets||[]).map(m=>'<div>'+esc(m.key)+': '+(m.outcomes||[]).map(o=>esc(o.description||o.name)+' '+esc(o.name)+(o.point!==undefined?' '+esc(String(o.point)):'')+' ('+esc(String(o.price))+')').join(' · ')+'</div>').join('')).join('')||'No player prop markets returned for this event.';}catch(error){target.textContent=error.message;}finally{button.disabled=false;button.textContent='Load player props';}
+  }));
+ }
+ $("cqLoadLiveOdds").addEventListener("click",async()=>{
+  const button=$("cqLoadLiveOdds"),status=$("cqLiveOddsStatus");button.disabled=true;button.textContent="Refreshing…";status.textContent="Contacting the odds provider…";
+  try{const response=await fetch('/api/odds/nba',{cache:'no-store'}),payload=await response.json();if(!response.ok)throw new Error(payload.message||payload.error||'Live odds unavailable.');renderCqLiveOdds(payload.data);status.textContent='Updated '+new Date(payload.meta?.fetched_at||Date.now()).toLocaleTimeString()+' · '+(payload.meta?.requests_remaining??'unknown')+' provider requests remaining.';}catch(error){status.textContent=error.message;}finally{button.disabled=false;button.textContent='Refresh live NBA odds';}
+ });
 
  const cqHistoricalCandidates=[];
  function renderCqHistoricalLegs(){
