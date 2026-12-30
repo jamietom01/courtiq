@@ -465,6 +465,23 @@ button:active{transform:scale(.99)}
 .cqSlipDisclaimer{font-size:9px;line-height:1.4;color:#aeb9b1;margin:10px 0 0}
 @media(max-width:390px){.cqBotControls{grid-template-columns:1fr}.cqSlipSummary b{font-size:13px}}
 
+
+/* Simple mode: expose the live scoreboard and injury feed without the duplicate prop lab. */
+#cq2Intelligence{display:block!important;margin:12px 0!important;padding:15px!important;background:#2b312e!important;border:1px solid #414a44!important;border-radius:17px!important;box-shadow:none!important}
+#cq2Intelligence .cq2Grid{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:10px}
+#cq2Intelligence .cq2Grid>.cq2Card:last-child{display:none!important}
+#cq2Intelligence .cq2Card{background:#222a25!important;border-color:#414a44!important;border-radius:13px!important;padding:12px!important}
+#cq2Intelligence .cq2Head{margin-bottom:10px}
+#cq2Intelligence .cq2Title{font-size:19px}
+#cq2Intelligence .cq2Kpis{margin:9px 0}
+#cq2Intelligence .cq2Kpis>div{background:#222a25;border-color:#414a44;padding:8px}
+#cq2Intelligence .cq2Kpis b{font-size:19px}
+#cq2Intelligence .cq2Games{grid-template-columns:1fr;max-height:300px;overflow:auto}
+#cq2Intelligence .cq2Game{padding:10px;background:#303a33;border-color:#4a554d}
+#cq2Intelligence .cq2Injuries{max-height:300px}
+#cq2Intelligence .cq2Note{font-size:10px}
+@media(max-width:650px){#cq2Intelligence{padding:12px!important}#cq2Intelligence .cq2Grid{grid-template-columns:1fr}#cq2Intelligence .cq2Games{max-height:230px}#cq2Intelligence .cq2Injuries{max-height:220px}}
+
 </style>
 </head>
 <body><main class="wrap">
@@ -546,7 +563,7 @@ button:active{transform:scale(.99)}
 <aside class="card" id="featureAside"><div class="eyebrow">LIVE BOARD</div><div class="big">NBA scoreboard</div><p class="muted">All games returned by the live provider for the selected date.</p><div class="miniStat"><span>Games loaded</span><b id="featureCount">—</b></div><div class="miniStat"><span>Live now</span><b id="featureLive">—</b></div><div class="miniStat"><span>Final</span><b id="featureFinal">—</b></div><p class="muted" style="font-size:11px;margin-top:14px">Scores refresh automatically while today's board is open.</p></aside>
 </section>
 <section class="cq2" id="cq2Intelligence">
- <div class="cq2Head"><div><div class="cq2Eyebrow">COURTIQ 2.0 · LIVE NBA INTELLIGENCE</div><div class="cq2Title">The player-prop command center</div><div class="muted" style="font-size:12px">Live scoreboard, injury feed and transparent player-stat analysis in one workspace.</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="cq2Pill" id="cq2LiveStatus">CONNECTING</span><button type="button" id="cq2Refresh">Refresh now</button></div></div>
+ <div class="cq2Head"><div><div class="cq2Eyebrow">COURTIQ 2.0 · LIVE NBA INTELLIGENCE</div><div class="cq2Title">Live NBA scoreboard &amp; injuries</div><div class="muted" style="font-size:12px">See today’s games, live scores and player availability at a glance.</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="cq2Pill" id="cq2LiveStatus">CONNECTING</span><button type="button" id="cq2Refresh">Refresh now</button></div></div>
  <div class="cq2Kpis"><div><small>GAMES TODAY</small><b id="cq2GameCount">—</b></div><div><small>LIVE GAMES</small><b id="cq2LiveCount">—</b></div><div><small>INJURY RECORDS</small><b id="cq2InjuryCount">—</b></div></div>
  <div class="cq2Grid">
   <div class="cq2Card"><div class="row"><b>NBA GAME BOARD</b><span class="muted" id="cq2Updated" style="font-size:10px">Awaiting feed</span></div><div id="cq2Games" class="cq2Games" style="margin-top:12px"><div class="empty">Loading today's games…</div></div><div id="cq2Boxscore" class="cq2Result" style="margin-top:12px">Select a game to load its live box score when available.</div></div>
