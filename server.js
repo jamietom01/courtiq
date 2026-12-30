@@ -588,7 +588,18 @@ http.createServer(async(req,res)=>{
           if(mode==='value'&&(pick.sample<10||pick.edgePct<3))continue;
           seenPlayers.add(pick.playerId);chosen.push(pick);
         }
-        if(chosen.length<targetLegs)return send(res,422,{error:'insufficient_evidence',message:mode==='safe'?'No selection currently meets the strict safety screen. No bet is the safest result; try again closer to tip-off.':'Not enough props meet the requested evidence screen. Reduce the number of picks or try again later.',meta:{propsEvaluated:valid.length,qualifiedPicks:chosen.length,requestedPicks:targetLegs,mode}});
+        const screenDiagnostics=mode==='safe'?{
+          candidates:valid.length,
+          uniquePlayers:new Set(valid.map(p=>p.playerId)).size,
+          seasonSample20:valid.filter(p=>p.sample>=20).length,
+          seasonHitRate80:valid.filter(p=>p.hitRate>=80).length,
+          last5HitRate80:valid.filter(p=>p.last5Games>=5&&Number.isFinite(p.last5HitRate)&&p.last5HitRate>=80).length,
+          last10HitRate70:valid.filter(p=>p.last10Games>=8&&Number.isFinite(p.last10HitRate)&&p.last10HitRate>=70).length,
+          priceRange:valid.filter(p=>p.price>=-180&&p.price<=-110).length,
+          edge5:valid.filter(p=>p.edgePct>=5).length,
+          allSingleLegRules:valid.filter(p=>p.sample>=20&&p.hitRate>=80&&p.edgePct>=5&&p.price>=-180&&p.price<=-110&&p.last5Games>=5&&Number.isFinite(p.last5HitRate)&&p.last5HitRate>=80&&p.last10Games>=8&&Number.isFinite(p.last10HitRate)&&p.last10HitRate>=70).length
+        }:null;
+        if(chosen.length<targetLegs)return send(res,422,{error:'insufficient_evidence',message:mode==='safe'?'No selection currently meets the strict safety screen. No bet is the safest result; try again closer to tip-off.':'Not enough props meet the requested evidence screen. Reduce the number of picks or try again later.',meta:{propsEvaluated:valid.length,qualifiedPicks:chosen.length,requestedPicks:targetLegs,eventsAvailable:events.length,eventsChecked:eventsAttempted,uniqueProps:unique.size,marketsChecked:Object.keys(marketMap).length,screenDiagnostics,mode}});
         const legs=chosen.map((p,index)=>({index:index+1,label:p.player+' '+p.stat.toUpperCase(),playerId:p.playerId,stat:p.stat,direction:p.direction,line:p.line,observedHitRate:p.hitRate,sample:p.sample,average:p.average,confidenceInterval95:null,price:p.price,book:p.book,matchup:p.matchup,impliedPct:p.impliedPct,edgePct:p.edgePct,window:p.window,last5HitRate:p.last5HitRate,last5Games:p.last5Games}));
         const data={mode,legs,legCount:legs.length,propsEvaluated:valid.length,source:[...providersUsed,'ESPN public game logs'].join(' + '),combinedHistoricalFrequencyOnlyPct:Number((legs.reduce((v,p)=>v*p.observedHitRate/100,1)*100).toFixed(3)),selectionPolicy:mode==='safe'?'Strict 3–4 leg screen; at least 20 season games; at least 80% season hit rate; at least 70% last-10 and 80% last-5 hit rate; at least 5 percentage points over market-implied probability; American price -180 to -110; no repeated player. If fewer than requested qualify, return NO BET rather than weakening the screen.':'Value screen; not a safety rating.',warnings:['Historical hit rates are descriptive, not calibrated future probabilities.','Safe mode requests 3–4 independently screened legs; multi-leg parlays are higher risk and can still lose. Fewer than the requested qualifying legs means NO BET.','Player availability, starting status, minutes and sportsbook prices can change; independently verify before wagering.','No bet is preferred to a weak selection. No wager or parlay is guaranteed to win.']};
         const meta={provider:[...providersUsed,'ESPN'].join(' + '),fetchedAt:new Date().toISOString(),forecast:false,guarantee:false,mode,bookmakerPricesAreLive:true};
