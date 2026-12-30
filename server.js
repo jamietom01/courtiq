@@ -430,7 +430,8 @@ http.createServer(async(req,res)=>{
           const odds=await oddsApiGet('/sports/basketball_nba/events/'+encodeURIComponent(event.id)+'/odds',{regions:'us',markets,oddsFormat:'american',dateFormat:'iso'});
           if(odds.error||!Array.isArray(odds.data))return [];
           const found=[];
-          for(const book of odds.data.flatMap(x=>x.bookmakers||[])){
+          const oddsEvent=Array.isArray(odds.data)?odds.data[0]:odds.data;
+          for(const book of (oddsEvent&&Array.isArray(oddsEvent.bookmakers)?oddsEvent.bookmakers:[])){
             for(const market of book.markets||[]){
               const stat=marketMap[market.key];if(!stat)continue;
               for(const outcome of market.outcomes||[]){
