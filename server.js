@@ -1,3 +1,4 @@
+const { evaluateParlayLegs } = require('./lib/parlay-intelligence');
 const http=require('http');
 const fs=require('fs');
 const path=require('path');
@@ -119,7 +120,7 @@ http.createServer(async(req,res)=>{
   }
   if(url.pathname==='/api/status'){
     const now=Date.now();
-    return send(res,200,{service:'COURTIQ',version:'2.1.0',timestamp:new Date(now).toISOString(),uptimeSeconds:Math.floor(process.uptime()),dataSources:[{name:'ESPN',status:'configured',reliability:'unofficial public feed',cacheEntries:espnCache.size},{name:'BALLDONTLIE',status:process.env.BALLDONTLIE_API_KEY?'configured':'not_configured',reliability:'subscription and endpoint access vary',cacheEntries:providerCache.size}],capabilities:{scoreboard:true,playerSearch:true,playerGameLogs:true,propHistoricalSplits:true,injuryFeed:true,liveSportsbookOdds:false,calibratedPropProbabilities:false,persistentPredictionDatabase:false}});
+    return send(res,200,{service:'COURTIQ',version:'2.1.0',timestamp:new Date(now).toISOString(),uptimeSeconds:Math.floor(process.uptime()),dataSources:[{name:'ESPN',status:'configured',reliability:'unofficial public feed',cacheEntries:espnCache.size},{name:'BALLDONTLIE',status:process.env.BALLDONTLIE_API_KEY?'configured':'not_configured',reliability:'subscription and endpoint access vary',cacheEntries:providerCache.size}],capabilities:{scoreboard:true,playerSearch:true,playerGameLogs:true,propHistoricalSplits:true,injuryFeed:true,liveSportsbookOdds:false,calibratedPropProbabilities:false,parlayRiskCalculator:true,persistentPredictionDatabase:false}});
   }
   if(url.pathname==='/api/espn/players'){
     const query=(url.searchParams.get('search')||'').trim().slice(0,80);
@@ -354,6 +355,20 @@ http.createServer(async(req,res)=>{
       console.error('[COURTIQ] prop intelligence failed',{id,stat,season,message:error.message||'unknown'});
       return send(res,error.status||502,{error:'prop_analysis_unavailable',message:error.message||'Player prop analysis is temporarily unavailable.'});
     }
+  }
+  if(url.pathname==='/api/intelligence/parlay'&&req.method==='POST'){
+    let body='';
+    req.on('data',chunk=>{body+=chunk;if(body.length>20000)req.destroy();});
+    req.on('end',()=>{
+      try{
+        const payload=JSON.parse(body||'{}');
+        const data=evaluateParlayLegs(payload.legs);
+        return send(res,200,{data,meta:{source:'user-supplied historical hit rates',forecast:false,guarantee:false}});
+      }catch(error){
+        return send(res,400,{error:'invalid_parlay_request',message:error.message||'Provide valid parlay legs.'});
+      }
+    });
+    return;
   }
   if(url.pathname==='/api/health') return send(res,200,{ok:true,service:'COURTIQ',timestamp:new Date().toISOString()});
   if(url.pathname==='/api/status') return send(res,200,{provider:'ESPN + BALLDONTLIE',configured:Boolean(process.env.BALLDONTLIE_API_KEY),availableFeatures:['espn_player_search','espn_player_game_logs','espn_season_stats','espn_scoreboard','espn_injuries','player_directory','team_directory'],planDependentFeatures:['balldontlie_games','balldontlie_standings','balldontlie_season_averages','balldontlie_player_game_stats','balldontlie_injuries','balldontlie_player_props'],message:'ESPN public endpoints provide unofficial NBA player search, game logs, season stats, scoreboard, and injury data without a BALLDONTLIE key. BALLDONTLIE is optional; its advanced endpoints remain subscription-dependent.'});
