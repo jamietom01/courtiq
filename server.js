@@ -1,10 +1,12 @@
 const { evaluateParlayLegs, buildHistoricalLeg } = require('./lib/parlay-intelligence');
+const { predictionStore } = require('./lib/prediction-store');
 const http=require('http');
 const fs=require('fs');
 const path=require('path');
 const PORT=process.env.PORT||3000;
 const API='https://api.balldontlie.io/nba/v1';
 const send=(res,status,data)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
+if(predictionStore.configured){predictionStore.initialize().then(()=>console.log('[COURTIQ] PostgreSQL prediction history ready')).catch(error=>console.error('[COURTIQ] PostgreSQL initialization failed',error.message));}
 // Short server-side caching and in-flight request sharing reduce duplicate provider calls.
 const providerCache=new Map();
 const providerDeniedCache=new Map();
@@ -133,11 +135,11 @@ http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   // Operational endpoints expose process health separately from third-party feed health.
   if(url.pathname==='/api/health'){
-    return send(res,200,{status:'ok',service:'COURTIQ',version:'2.1.0',timestamp:new Date().toISOString(),uptimeSeconds:Math.floor(process.uptime()),checks:{http:true},providers:{espn:{configured:true,type:'public_unofficial_feed'},balldontlie:{configured:Boolean(process.env.BALLDONTLIE_API_KEY),type:'api_key_provider'}},cache:{espnEntries:espnCache.size,ballDontLieEntries:providerCache.size,ballDontLieDeniedEntries:providerDeniedCache.size,ballDontLieInFlight:providerPending.size}});
+    return send(res,200,{status:'ok',service:'COURTIQ',version:'2.1.0',timestamp:new Date().toISOString(),uptimeSeconds:Math.floor(process.uptime()),checks:{http:true,databaseConfigured:predictionStore.configured},providers:{espn:{configured:true,type:'public_unofficial_feed'},balldontlie:{configured:Boolean(process.env.BALLDONTLIE_API_KEY),type:'api_key_provider'},predictionDatabase:{configured:predictionStore.configured,type:'postgresql'}},cache:{espnEntries:espnCache.size,ballDontLieEntries:providerCache.size,ballDontLieDeniedEntries:providerDeniedCache.size,ballDontLieInFlight:providerPending.size}});
   }
   if(url.pathname==='/api/status'){
     const now=Date.now();
-    return send(res,200,{service:'COURTIQ',version:'2.1.0',timestamp:new Date(now).toISOString(),uptimeSeconds:Math.floor(process.uptime()),dataSources:[{name:'ESPN',status:'configured',reliability:'unofficial public feed',cacheEntries:espnCache.size},{name:'BALLDONTLIE',status:process.env.BALLDONTLIE_API_KEY?'configured':'not_configured',reliability:'subscription and endpoint access vary',cacheEntries:providerCache.size},{name:'The Odds API',status:process.env.THE_ODDS_API_KEY?'configured':'not_configured',reliability:'third-party bookmaker odds; coverage varies',cacheEntries:oddsProviderCache.size}],capabilities:{scoreboard:true,playerSearch:true,playerGameLogs:true,propHistoricalSplits:true,injuryFeed:true,liveSportsbookOdds:Boolean(process.env.THE_ODDS_API_KEY),livePlayerPropMarkets:Boolean(process.env.THE_ODDS_API_KEY),calibratedPropProbabilities:false,parlayRiskCalculator:true,historicalPlayerLogParlays:true,persistentPredictionDatabase:false}});
+    return send(res,200,{service:'COURTIQ',version:'2.1.0',timestamp:new Date(now).toISOString(),uptimeSeconds:Math.floor(process.uptime()),dataSources:[{name:'ESPN',status:'configured',reliability:'unofficial public feed',cacheEntries:espnCache.size},{name:'BALLDONTLIE',status:process.env.BALLDONTLIE_API_KEY?'configured':'not_configured',reliability:'subscription and endpoint access vary',cacheEntries:providerCache.size},{name:'The Odds API',status:process.env.THE_ODDS_API_KEY?'configured':'not_configured',reliability:'third-party bookmaker odds; coverage varies',cacheEntries:oddsProviderCache.size}],capabilities:{scoreboard:true,playerSearch:true,playerGameLogs:true,propHistoricalSplits:true,injuryFeed:true,liveSportsbookOdds:Boolean(process.env.THE_ODDS_API_KEY),livePlayerPropMarkets:Boolean(process.env.THE_ODDS_API_KEY),calibratedPropProbabilities:false,parlayRiskCalculator:true,historicalPlayerLogParlays:true,persistentPredictionDatabase:predictionStore.configured}});
   }
   if(url.pathname==='/api/espn/players'){
     const query=(url.searchParams.get('search')||'').trim().slice(0,80);
@@ -408,6 +410,11 @@ http.createServer(async(req,res)=>{
       return send(res,error.status||502,{error:'prop_analysis_unavailable',message:error.message||'Player prop analysis is temporarily unavailable.'});
     }
   }
+  if(url.pathname==='/api/intelligence/history'&&req.method==='GET'){
+    const result=await predictionStore.list(url.searchParams.get('limit'));
+    if(!result.available)return send(res,503,{error:'prediction_history_unavailable',reason:result.reason,message:'Persistent prediction history is not available until PostgreSQL is connected.'});
+    return send(res,200,{data:result.rows,meta:{count:result.rows.length,limit:Math.max(1,Math.min(100,Math.floor(Number(url.searchParams.get('limit'))||30))),source:'COURTIQ PostgreSQL prediction history'}}); 
+  }
   if(url.pathname==='/api/intelligence/parlay'&&req.method==='POST'){
     let body='';
     req.on('data',chunk=>{body+=chunk;if(body.length>20000)req.destroy();});
@@ -433,11 +440,15 @@ http.createServer(async(req,res)=>{
             const leg=buildHistoricalLeg(candidate,analysis);
             return {...leg,playerId:String(candidate.playerId),stat,season,availableGames:analysis.sample};
           }));
-          const data=evaluateParlayLegs(built);
-          return send(res,200,{data:{...data,legs:data.legs.map((leg,index)=>({...leg,playerId:built[index].playerId,stat:built[index].stat,season:built[index].season,availableGames:built[index].availableGames}))},meta:{source:'ESPN public player game logs',historicalOnly:true,calibratedProbability:false,guarantee:false,correlationAdjusted:false,fetched_at:new Date().toISOString()}});
+          const data={...evaluateParlayLegs(built),legs:evaluateParlayLegs(built).legs.map((leg,index)=>({...leg,playerId:built[index].playerId,stat:built[index].stat,season:built[index].season,availableGames:built[index].availableGames}))};
+          const meta={source:'ESPN public player game logs',historicalOnly:true,calibratedProbability:false,guarantee:false,correlationAdjusted:false,fetched_at:new Date().toISOString()};
+          const persistence=await predictionStore.save({data,meta},'historical_player_game_log_parlay');
+          return send(res,200,{data,meta,persistence});
         }
         const data=evaluateParlayLegs(payload.legs);
-        return send(res,200,{data,meta:{source:'user-supplied historical hit rates',forecast:false,guarantee:false}});
+        const meta={source:'user-supplied historical hit rates',forecast:false,guarantee:false};
+        const persistence=await predictionStore.save({data,meta},'user_supplied_historical_parlay');
+        return send(res,200,{data,meta,persistence});
       }catch(error){
         return send(res,400,{error:'invalid_parlay_request',message:error.message||'Provide valid parlay candidates.'});
       }
