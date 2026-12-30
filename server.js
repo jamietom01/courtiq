@@ -157,7 +157,7 @@ function parseEspnBacktestRows(payload){
   }
   return [...rowsById.values()].sort((a,b)=>{
     const at=Date.parse(a.game.date||''),bt=Date.parse(b.game.date||'');
-    return Number.isFinite(bt)&&Number.isFinite(at)?bt-at:0;
+    return Number.isFinite(bt)&&Number.isFinite(at)?at-bt:0;
   });
 }
 function analyzePropRows(rows,{stat,line}){
