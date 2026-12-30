@@ -262,7 +262,7 @@ http.createServer(async(req,res)=>{
   if(url.pathname.startsWith('/api/espn/players/')){
     const parts=url.pathname.split('/'),id=parts[4],kind=parts[5]||'profile';
     if(!/^\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
-    const now=new Date();const defaultSeason=now.getUTCMonth()>=9?now.getUTCFullYear()+1:now.getUTCFullYear();const season=Number(url.searchParams.get('season')||defaultSeason);
+    const now=new Date();const defaultSeason=now.getUTCMonth()>=9?now.getUTCFullYear():now.getUTCFullYear()-1;const season=Number(url.searchParams.get('season')||defaultSeason);
     if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear()+1)return send(res,400,{error:'invalid_season'});
     try{
       if(kind==='stats'||kind==='games'){
@@ -471,7 +471,7 @@ http.createServer(async(req,res)=>{
     const stat=(url.searchParams.get('stat')||'pts').trim().toLowerCase();
     const lineText=url.searchParams.get('line')||'';
     const line=Number(lineText);
-    const season=Number(url.searchParams.get('season')||((new Date().getUTCMonth()>=9?new Date().getUTCFullYear()+1:new Date().getUTCFullYear())));
+    const season=Number(url.searchParams.get('season')||((new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1)));
     if(!/^\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
     if(!['pts','reb','ast','fg3m','pra'].includes(stat))return send(res,400,{error:'invalid_stat',allowed:['pts','reb','ast','fg3m','pra']});
     if(lineText.trim()===''||!Number.isFinite(line)||line<0)return send(res,400,{error:'invalid_line',message:'Provide a non-negative numeric prop line.'});
@@ -499,7 +499,7 @@ http.createServer(async(req,res)=>{
         const eventResult=await oddsApiGet('/sports/basketball_nba/events',{});
         if(eventResult.error)return send(res,eventResult.status||503,{error:eventResult.error,message:eventResult.message||'Live NBA events are unavailable.'});
         const events=Array.isArray(eventResult.data)?eventResult.data:[];
-        const seasonDefault=new Date().getUTCMonth()>=9?new Date().getUTCFullYear()+1:new Date().getUTCFullYear();
+        const seasonDefault=new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1;
         const marketMap={player_points:'pts',player_rebounds:'reb',player_assists:'ast',player_threes:'fg3m',player_points_rebounds_assists:'pra'};
         const markets=Object.keys(marketMap).join(',');
         if(!events.length)return send(res,404,{error:'no_upcoming_events',message:'The live-odds provider returned no upcoming NBA events.'});
@@ -630,7 +630,7 @@ http.createServer(async(req,res)=>{
         if(Array.isArray(payload.candidates)){
           const candidates=payload.candidates;
           if(candidates.length<2||candidates.length>8)return send(res,400,{error:'invalid_candidate_count',message:'Provide 2 to 8 player-prop candidates.'});
-          const seasonDefault=new Date().getUTCMonth()>=9?new Date().getUTCFullYear()+1:new Date().getUTCFullYear();
+          const seasonDefault=new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1;
           const built=await Promise.all(candidates.map(async(candidate,index)=>{
             if(!candidate||!/^\d+$/.test(String(candidate.playerId||'')))throw new TypeError('Candidate '+(index+1)+' needs a valid ESPN playerId.');
             const stat=String(candidate.stat||'pts').toLowerCase();
@@ -768,7 +768,7 @@ http.createServer(async(req,res)=>{
   }
   if(url.pathname.startsWith('/api/espn/players/')&&url.pathname.endsWith('/backtest')){
     const parts=url.pathname.split('/'),id=parts[4];
-    const season=Number(url.searchParams.get('season')||((new Date().getUTCMonth()>=9?new Date().getUTCFullYear()+1:new Date().getUTCFullYear())));
+    const season=Number(url.searchParams.get('season')||((new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1)));
     if(!/^\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
     if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear()+1)return send(res,400,{error:'invalid_season'});
     try{
