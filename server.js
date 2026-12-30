@@ -524,7 +524,7 @@ http.createServer(async(req,res)=>{
             for(const market of book.markets||[]){
               const stat=marketMap[market.key];if(!stat)continue;
               for(const outcome of market.outcomes||[]){
-                if(!['over','under'].includes(String(outcome.name||'').toLowerCase())||!outcome.description||!Number.isFinite(Number(outcome.point))||!Number.isFinite(Number(outcome.price)))continue;
+                if(!['over','under'].includes(String(outcome.name||'').toLowerCase())||!String(outcome.description||'').trim()||outcome.point===null||outcome.point===undefined||outcome.point===''||outcome.price===null||outcome.price===undefined||outcome.price===''||!Number.isFinite(Number(outcome.point))||!Number.isFinite(Number(outcome.price))||Number(outcome.price)===0)continue;
                 found.push({player:String(outcome.description).trim(),stat,line:Number(outcome.point),direction:String(outcome.name).toLowerCase(),price:Number(outcome.price),book:book.title||book.key,eventId:event.id,matchup:(event.away_team||'')+' @ '+(event.home_team||'')});
               }
             }
