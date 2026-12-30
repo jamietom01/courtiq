@@ -87,7 +87,7 @@ async function espnFreshSiteGet(path,ttl=15000){
  if(!response.ok)throw Object.assign(new Error('ESPN live feed returned HTTP '+response.status),{status:response.status});
  const data=await response.json();
  if(!data||typeof data!=='object')throw Object.assign(new Error('ESPN live feed returned an invalid response'),{status:502});
- espnCache.set(key,{data,expires:now+ttl});if(espnCache.size>300)espnCache.delete(espnCache.keys().next().value);return data;
+ espnCache.set(key,{data,expires:now+ttl,fetchedAt:new Date().toISOString()});if(espnCache.size>300)espnCache.delete(espnCache.keys().next().value);return data;
 }
 async function espnSiteGet(path){
  const key='https://site.api.espn.com'+path,now=Date.now(),hit=espnCache.get(key);
@@ -480,10 +480,10 @@ http.createServer(async(req,res)=>{
   }
   if(url.pathname==='/api/espn/injuries'){
     try{
-      const fetchedAt=new Date().toISOString();
       const data=await espnFreshSiteGet('/apis/site/v2/sports/basketball/nba/injuries',60000);
       const teams=Array.isArray(data.items)?data.items:Array.isArray(data.teams)?data.teams:[];
-      return send(res,200,{data,meta:{provider:'ESPN',source:'ESPN public NBA league injury feed',fetched_at:fetchedAt,cache_ttl_seconds:60,team_records_returned:teams.length,official_nba_report:false,unofficial:true,integrity_note:'A missing team/player entry is unknown, not confirmation that the player is healthy. Verify game-day availability against the NBA official injury report.'}});
+      const cache=espnCache.get('https://site.web.api.espn.com/apis/site/v2/sports/basketball/nba/injuries');
+      return send(res,200,{data,meta:{provider:'ESPN',source:'ESPN public NBA league injury feed',fetched_at:cache?.fetchedAt||null,cache_ttl_seconds:60,team_records_returned:teams.length,official_nba_report:false,unofficial:true,integrity_note:'A missing team/player entry is unknown, not confirmation that the player is healthy. Verify game-day availability against the NBA official injury report.'}});
     }catch(error){console.error('[COURTIQ] ESPN injury feed failed',{status:error.status||null,message:error.message||'unknown'});return send(res,error.status||502,{error:'espn_injuries_unavailable',message:error.message||'ESPN injury data is temporarily unavailable.'});}
   }
   if(url.pathname.startsWith('/api/intelligence/props/')){
