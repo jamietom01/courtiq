@@ -469,9 +469,15 @@ http.createServer(async(req,res)=>{
         const seasonDefault=new Date().getUTCMonth()>=9?new Date().getUTCFullYear()+1:new Date().getUTCFullYear();
         const marketMap={player_points:'pts',player_rebounds:'reb',player_assists:'ast',player_threes:'fg3m',player_points_rebounds_assists:'pra'};
         const markets=Object.keys(marketMap).join(',');
-        const propResults=await Promise.all(events.slice(0,12).map(async event=>{
+        if(!events.length)return send(res,404,{error:'no_upcoming_events',message:'The live-odds provider returned no upcoming NBA events.'});
+        const propProviderErrors=[];
+        const checkedEvents=events.slice(0,12);
+        const propResults=await Promise.all(checkedEvents.map(async event=>{
           const odds=await oddsApiGet('/sports/basketball_nba/events/'+encodeURIComponent(event.id)+'/odds',{regions:'us',markets,oddsFormat:'american',dateFormat:'iso'});
-          if(odds.error||!odds.data||typeof odds.data!=='object')return [];
+          if(odds.error||!odds.data||typeof odds.data!=='object'){
+            if(odds.error)propProviderErrors.push({eventId:String(event.id),error:odds.error,status:odds.status||null,message:odds.message||null});
+            return [];
+          }
           const found=[];
           const oddsEvent=Array.isArray(odds.data)?odds.data[0]:odds.data;
           for(const book of (oddsEvent&&Array.isArray(oddsEvent.bookmakers)?oddsEvent.bookmakers:[])){
@@ -492,7 +498,17 @@ http.createServer(async(req,res)=>{
           if(!old||item.price>old.price)unique.set(key,item);
         }
         const raw=[...unique.values()].slice(0,90);
-        if(!raw.length)return send(res,404,{error:'no_live_player_props',message:'No supported NBA player props were returned for upcoming events.'});
+        if(!raw.length){
+          const quotaError=propProviderErrors.find(item=>item.error==='odds_quota_exhausted');
+          if(quotaError)return send(res,429,{error:'odds_quota_exhausted',message:'The live-odds provider quota was exhausted while checking NBA player props. No pick was generated.',meta:{eventsChecked:checkedEvents.length,providerErrors:propProviderErrors.length}});
+          const authError=propProviderErrors.find(item=>item.error==='odds_provider_auth_failed');
+          if(authError)return send(res,401,{error:'odds_provider_auth_failed',message:'The live-odds provider rejected its configured API key. No pick was generated.',meta:{eventsChecked:checkedEvents.length,providerErrors:propProviderErrors.length}});
+          if(propProviderErrors.length===checkedEvents.length&&propProviderErrors.length){
+            const first=propProviderErrors[0];
+            return send(res,first.status||502,{error:first.error||'odds_provider_error',message:first.message||'The live-odds provider could not return event player props.',meta:{eventsChecked:checkedEvents.length,providerErrors:propProviderErrors.length}});
+          }
+          return send(res,404,{error:'no_live_player_props',message:'No supported NBA player props were returned for upcoming events.',meta:{eventsChecked:checkedEvents.length,providerErrors:propProviderErrors.length,providerErrorsByType:propProviderErrors.reduce((counts,item)=>{counts[item.error]=(counts[item.error]||0)+1;return counts;},{})}});
+        }
         const scored=await Promise.all(raw.map(async item=>{
           try{
             const search=await espnGet('/apis/search/v2?query='+encodeURIComponent(item.player)+'&sport=basketball&limit=10');
