@@ -502,7 +502,10 @@ http.createServer(async(req,res)=>{
             })||espnAthleteItems(search)[0];
             if(!athlete)return null;
             const refMatch=athlete.$ref&&athlete.$ref.match(/athletes\/(\d+)/);
-            const id=String(athlete.id||athlete.uid||refMatch&&refMatch[1]||'').match(/\d+/)?.[0];
+            const nbaLink=String(athlete.link&&athlete.link.web||'').match(/\/nba\/player\/_\/id\/(\d+)/i);
+            const uidMatch=String(athlete.uid||'').match(/~a:(\d+)/i);
+            const refMatch=String(athlete.$ref||'').match(/athletes\/(\d+)/);
+            const id=(nbaLink&&nbaLink[1])||(uidMatch&&uidMatch[1])||(refMatch&&refMatch[1])||(/^\d+$/.test(String(athlete.id||''))?String(athlete.id):'');
             if(!id)return null;
             const logs=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/gamelog?season='+seasonDefault);
             const rows=parseEspnBacktestRows(logs).reverse();
