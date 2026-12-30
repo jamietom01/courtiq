@@ -1302,7 +1302,8 @@ renderPicks();
   const target=$("cqSavedParlayHistory");if(!target)return;
   target.textContent="Loading saved analyses…";
   try{
-   const sessionId=cqHistorySessionId();if(!sessionId){target.textContent="Browser storage unavailable; saved slips cannot be loaded.";return;}\n   const response=await fetch("/api/intelligence/history?client_id="+encodeURIComponent(sessionId)+"&limit=10");
+   const sessionId=cqHistorySessionId();if(!sessionId){target.textContent="Browser storage unavailable; saved slips cannot be loaded.";return;}
+   const response=await fetch("/api/intelligence/history?client_id="+encodeURIComponent(sessionId)+"&limit=10");
    const payload=await response.json();
    if(!response.ok)throw new Error(payload.message||"Saved history is temporarily unavailable.");
    const rows=Array.isArray(payload.data)?payload.data:[];
