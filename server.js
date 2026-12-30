@@ -1,4 +1,4 @@
-const { evaluateParlayLegs } = require('./lib/parlay-intelligence');
+const { evaluateParlayLegs, buildHistoricalLeg } = require('./lib/parlay-intelligence');
 const http=require('http');
 const fs=require('fs');
 const path=require('path');
@@ -359,13 +359,35 @@ http.createServer(async(req,res)=>{
   if(url.pathname==='/api/intelligence/parlay'&&req.method==='POST'){
     let body='';
     req.on('data',chunk=>{body+=chunk;if(body.length>20000)req.destroy();});
-    req.on('end',()=>{
+    req.on('end',async()=>{
       try{
         const payload=JSON.parse(body||'{}');
+        if(Array.isArray(payload.candidates)){
+          const candidates=payload.candidates;
+          if(candidates.length<2||candidates.length>8)return send(res,400,{error:'invalid_candidate_count',message:'Provide 2 to 8 player-prop candidates.'});
+          const seasonDefault=new Date().getUTCMonth()>=9?new Date().getUTCFullYear()+1:new Date().getUTCFullYear();
+          const built=await Promise.all(candidates.map(async(candidate,index)=>{
+            if(!candidate||!/^\\d+$/.test(String(candidate.playerId||'')))throw new TypeError('Candidate '+(index+1)+' needs a valid ESPN playerId.');
+            const stat=String(candidate.stat||'pts').toLowerCase();
+            if(!['pts','reb','ast','fg3m','pra'].includes(stat))throw new TypeError('Candidate '+(index+1)+' has an unsupported statistic.');
+            const line=Number(candidate.line);
+            if(!Number.isFinite(line)||line<0)throw new TypeError('Candidate '+(index+1)+' needs a valid non-negative line.');
+            const season=Number(candidate.season||seasonDefault);
+            if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear()+1)throw new TypeError('Candidate '+(index+1)+' has an invalid season.');
+            const url='/apis/common/v3/sports/basketball/nba/athletes/'+encodeURIComponent(candidate.playerId)+'/gamelog?season='+season;
+            const payload=await espnGet(url);
+            const rows=parseEspnBacktestRows(payload).reverse();
+            const analysis=analyzePropRows(rows,{stat,line});
+            const leg=buildHistoricalLeg(candidate,analysis);
+            return {...leg,playerId:String(candidate.playerId),stat,season,availableGames:analysis.sample};
+          }));
+          const data=evaluateParlayLegs(built);
+          return send(res,200,{data:{...data,legs:built},meta:{source:'ESPN public player game logs',historicalOnly:true,calibratedProbability:false,guarantee:false,correlationAdjusted:false,fetched_at:new Date().toISOString()}});
+        }
         const data=evaluateParlayLegs(payload.legs);
         return send(res,200,{data,meta:{source:'user-supplied historical hit rates',forecast:false,guarantee:false}});
       }catch(error){
-        return send(res,400,{error:'invalid_parlay_request',message:error.message||'Provide valid parlay legs.'});
+        return send(res,400,{error:'invalid_parlay_request',message:error.message||'Provide valid parlay candidates.'});
       }
     });
     return;
