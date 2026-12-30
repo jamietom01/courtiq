@@ -96,6 +96,23 @@ async function espnSiteGet(path){
  if(!data||typeof data!=='object')throw Object.assign(new Error('ESPN scoreboard returned an invalid response'),{status:502});
  espnCache.set(key,{data,expires:now+30000});if(espnCache.size>300)espnCache.delete(espnCache.keys().next().value);return data;
 }
+const oddsProviderCache=new Map();
+async function oddsApiGet(path,params){
+  const apiKey=process.env.THE_ODDS_API_KEY;
+  if(!apiKey)return {error:'odds_provider_not_configured',status:503,message:'Set THE_ODDS_API_KEY in Railway Variables to enable live bookmaker odds.'};
+  const query=new URLSearchParams(params||{});
+  const cacheKey=path+'?'+query.toString(),now=Date.now(),cached=oddsProviderCache.get(cacheKey);
+  if(cached&&cached.expiresAt>now)return cached.payload;
+  try{
+    const response=await fetch('https://api.the-odds-api.com/v4'+path+'?'+query.toString(),{headers:{'x-api-key':apiKey,Accept:'application/json'},signal:AbortSignal.timeout(12000)});
+    const body=await response.json().catch(()=>null);
+    if(!response.ok)return {error:'odds_provider_error',status:response.status,message:response.status===401?'The Odds API rejected the configured key.':response.status===429?'The Odds API quota or rate limit was reached.':'The Odds API request failed.',provider_message:body&&body.message?String(body.message).slice(0,300):null};
+    const payload={data:body,meta:{provider:'The Odds API',requests_remaining:response.headers.get('x-requests-remaining'),requests_used:response.headers.get('x-requests-used'),requests_last:response.headers.get('x-requests-last'),fetched_at:new Date().toISOString()}};
+    oddsProviderCache.set(cacheKey,{payload,expiresAt:now+20000});
+    if(oddsProviderCache.size>100)oddsProviderCache.delete(oddsProviderCache.keys().next().value);
+    return payload;
+  }catch(error){return {error:'odds_provider_unavailable',status:504,message:error.name==='TimeoutError'?'The odds provider timed out.':'Could not reach The Odds API.'};}
+}
 async function espnCoreGet(path){
  const key=path.startsWith('https://')?path:'https://sports.core.api.espn.com'+path,now=Date.now(),hit=espnCache.get(key);
  if(hit&&hit.expires>now)return hit.data;
@@ -392,8 +409,23 @@ http.createServer(async(req,res)=>{
     });
     return;
   }
+  if(url.pathname==='/api/odds/nba'){
+    const result=await oddsApiGet('/sports/basketball_nba/odds',{regions:'us',markets:'h2h,spreads,totals',oddsFormat:'american',dateFormat:'iso'});
+    if(result.error)return send(res,result.status||502,{error:result.error,message:result.message,provider_message:result.provider_message||null});
+    return send(res,200,{...result,meta:{...result.meta,markets:['h2h','spreads','totals'],regions:['us'],refresh_seconds:20}});
+  }
+  if(url.pathname.startsWith('/api/odds/nba/events/')&&url.pathname.endsWith('/props')){
+    const eventId=url.pathname.split('/')[5];
+    if(!/^[a-zA-Z0-9_-]{8,80}$/.test(eventId||''))return send(res,400,{error:'invalid_event_id'});
+    const allowed=new Set(['player_points','player_rebounds','player_assists','player_threes','player_points_rebounds_assists','player_points_rebounds','player_points_assists','player_rebounds_assists','player_points_alternate','player_rebounds_alternate','player_assists_alternate','player_threes_alternate','player_points_rebounds_assists_alternate']);
+    const requested=(url.searchParams.get('markets')||'player_points,player_rebounds,player_assists,player_threes,player_points_rebounds_assists').split(',').map(x=>x.trim()).filter(Boolean);
+    if(!requested.length||requested.length>8||requested.some(x=>!allowed.has(x)))return send(res,400,{error:'invalid_markets',allowed:[...allowed]});
+    const result=await oddsApiGet('/sports/basketball_nba/events/'+encodeURIComponent(eventId)+'/odds',{regions:'us',markets:requested.join(','),oddsFormat:'american',dateFormat:'iso'});
+    if(result.error)return send(res,result.status||502,{error:result.error,message:result.message,provider_message:result.provider_message||null});
+    return send(res,200,{...result,meta:{...result.meta,markets:requested,regions:['us'],refresh_seconds:20}});
+  }
   if(url.pathname==='/api/health') return send(res,200,{ok:true,service:'COURTIQ',timestamp:new Date().toISOString()});
-  if(url.pathname==='/api/status') return send(res,200,{provider:'ESPN + BALLDONTLIE',configured:Boolean(process.env.BALLDONTLIE_API_KEY),availableFeatures:['espn_player_search','espn_player_game_logs','espn_season_stats','espn_scoreboard','espn_injuries','player_directory','team_directory'],planDependentFeatures:['balldontlie_games','balldontlie_standings','balldontlie_season_averages','balldontlie_player_game_stats','balldontlie_injuries','balldontlie_player_props'],message:'ESPN public endpoints provide unofficial NBA player search, game logs, season stats, scoreboard, and injury data without a BALLDONTLIE key. BALLDONTLIE is optional; its advanced endpoints remain subscription-dependent.'});
+  if(url.pathname==='/api/status') return send(res,200,{provider:'ESPN + BALLDONTLIE + The Odds API',configured:Boolean(process.env.BALLDONTLIE_API_KEY),oddsConfigured:Boolean(process.env.THE_ODDS_API_KEY),availableFeatures:['espn_player_search','espn_player_game_logs','espn_season_stats','espn_scoreboard','espn_injuries','player_directory','team_directory'],planDependentFeatures:['the_odds_api_live_nba_odds','the_odds_api_player_props','balldontlie_games','balldontlie_standings','balldontlie_season_averages','balldontlie_player_game_stats','balldontlie_injuries','balldontlie_player_props'],message:'ESPN public endpoints provide unofficial NBA player search, game logs, season stats, scoreboard, and injury data without a BALLDONTLIE key. BALLDONTLIE is optional; its advanced endpoints remain subscription-dependent.'});
   if(url.pathname==='/api/test-provider'){
     if(!process.env.BALLDONTLIE_API_KEY) return send(res,503,{ok:false,error:'provider_not_configured',message:'Add BALLDONTLIE_API_KEY in Railway Variables.'});
     try {
