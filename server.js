@@ -81,7 +81,7 @@ async function espnGet(path){
  espnCache.set(key,{data,expires:now+120000});if(espnCache.size>300)espnCache.delete(espnCache.keys().next().value);return data;
 }
 async function espnFreshSiteGet(path,ttl=15000){
- const key='https://site.api.espn.com'+path,now=Date.now(),hit=espnCache.get(key);
+ const key='https://site.web.api.espn.com'+path,now=Date.now(),hit=espnCache.get(key);
  if(hit&&hit.expires>now)return hit.data;
  const response=await fetch(key,{headers:{Accept:'application/json','User-Agent':'Mozilla/5.0 COURTIQ/1.0','Referer':'https://www.espn.com/','Origin':'https://www.espn.com'},signal:AbortSignal.timeout(12000)});
  if(!response.ok)throw Object.assign(new Error('ESPN live feed returned HTTP '+response.status),{status:response.status});
