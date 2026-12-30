@@ -466,7 +466,7 @@ http.createServer(async(req,res)=>{
       return send(res,200,{data:fallbackEvents,meta:{
         provider:'BALLDONTLIE',source:'BALLDONTLIE NBA scoreboard fallback',
         start_date:startDate,end_date:endDate,totalReturned:fallbackEvents.length,
-        complete:true,unofficial:false,fallback:true,primary_provider_error:error.status||502
+        fetched_at:new Date().toISOString(),cache_ttl_seconds:20,complete:true,unofficial:false,fallback:true,primary_provider_error:error.status||502,integrity_note:'Backup schedule feed. Times are provider-supplied UTC timestamps rendered in the viewer local timezone; zero placeholder scores are not displayed as live scores.'
       }});
     }
   }
