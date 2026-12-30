@@ -163,7 +163,7 @@ async function loadGames(){
   $('gamesList').innerHTML=currentGames.length?currentGames.map(g=>{
    const away=String(g.visitor_team||'Away'),home=String(g.home_team||'Home'),state=String(g.status_state||g.state||'').toLowerCase(),status=String(g.status||'Scheduled');
    const isLive=state==='in'||/in progress|live|quarter|half/i.test(status),isFinal=state==='post'||/final|complete/i.test(status),isDelayed=/postpon|cancell/i.test(status);
-   const hasScore=g.visitor_score!=null&&g.home_score!=null,as=Number(g.visitor_score)||0,hs=Number(g.home_score)||0,top=Math.max(as,hs,1);
+   const hasScore=(isLive||isFinal)&&g.visitor_score!=null&&g.home_score!=null,as=Number(g.visitor_score)||0,hs=Number(g.home_score)||0,top=Math.max(as,hs,1);
    const badge=isLive?'LIVE':isFinal?'FINAL':isDelayed?'DELAYED':'UPCOMING';
    const tip=localTipoff(g.datetime||g.date);
    return '<article class="match-card"><div class="match-status"><span class="match-dot '+(isLive?'is-live':'')+'"></span><b>'+badge+'</b><span style="margin-left:auto">'+esc(isLive?(g.time||status):isFinal?status:tip)+'</span></div><div class="match-row"><div class="match-team">'+logo(away)+'<b>'+esc(away)+'</b></div><strong class="match-score">'+(hasScore?esc(g.visitor_score):'—')+'</strong></div><div class="match-row"><div class="match-team">'+logo(home)+'<b>'+esc(home)+'</b></div><strong class="match-score">'+(hasScore?esc(g.home_score):'—')+'</strong></div>'+(hasScore?'<div class="score-rail"><i style="width:'+Math.round(as/top*100)+'%"></i></div>':'<div class="match-vs">'+(isDelayed?'CHECK GAME STATUS':'TIP-OFF · '+esc(tip))+'</div>')+'</article>';
