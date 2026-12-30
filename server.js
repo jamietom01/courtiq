@@ -382,7 +382,7 @@ http.createServer(async(req,res)=>{
             return {...leg,playerId:String(candidate.playerId),stat,season,availableGames:analysis.sample};
           }));
           const data=evaluateParlayLegs(built);
-          return send(res,200,{data:{...data,legs:built},meta:{source:'ESPN public player game logs',historicalOnly:true,calibratedProbability:false,guarantee:false,correlationAdjusted:false,fetched_at:new Date().toISOString()}});
+          return send(res,200,{data:{...data,legs:data.legs.map((leg,index)=>({...leg,playerId:built[index].playerId,stat:built[index].stat,season:built[index].season,availableGames:built[index].availableGames}))},meta:{source:'ESPN public player game logs',historicalOnly:true,calibratedProbability:false,guarantee:false,correlationAdjusted:false,fetched_at:new Date().toISOString()}});
         }
         const data=evaluateParlayLegs(payload.legs);
         return send(res,200,{data,meta:{source:'user-supplied historical hit rates',forecast:false,guarantee:false}});
