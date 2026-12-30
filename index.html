@@ -1167,6 +1167,17 @@ renderPicks();
  });
 
  const cqHistoricalCandidates=[];
+ function cqHistorySessionId(){
+  try{
+   const key="courtiq-history-session-v1",pattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+   let value=localStorage.getItem(key);
+   if(!pattern.test(value||"")){
+    if(!window.crypto||typeof window.crypto.randomUUID!=="function")return null;
+    value=window.crypto.randomUUID();localStorage.setItem(key,value);
+   }
+   return value;
+  }catch(error){return null;}
+ }
  async function loadCqParlayHistory(){
   const target=$("cqSavedParlayHistory");if(!target)return;
   target.textContent="Loading saved analyses…";
@@ -1210,7 +1221,7 @@ renderPicks();
   if(cqHistoricalCandidates.length<2){out.textContent="Add at least two player props.";return;}
   button.disabled=true;button.textContent="Analyzing game logs…";out.textContent="Fetching historical game logs and calculating hit rates…";
   try{
-   const response=await fetch("/api/intelligence/parlay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({candidates:cqHistoricalCandidates})});
+   const response=await fetch("/api/intelligence/parlay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({clientId:cqHistorySessionId(),candidates:cqHistoricalCandidates})});
    const payload=await response.json();if(!response.ok)throw new Error(payload.message||payload.error||"Parlay analysis unavailable.");
    const data=payload.data,legs=data.legs||[];
    const rows=legs.map(leg=>'<tr><td>'+esc(leg.label)+'</td><td>'+esc(leg.direction.toUpperCase())+' '+esc(String(leg.line))+'</td><td>'+esc(String(leg.observedHitRate))+'%</td><td>'+esc(String(leg.sample))+'</td><td>'+esc(String(leg.confidenceInterval95.lowerPct))+'–'+esc(String(leg.confidenceInterval95.upperPct))+'%</td></tr>').join("");
