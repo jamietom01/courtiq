@@ -27,3 +27,14 @@ No BALLDONTLIE key is required for the ESPN public-data routes. Add a BALLDONTLI
 ## Deployment
 
 The app can be deployed as a Node.js service with `npm start`. The production Railway environment is managed separately from this repository; a successful GitHub commit or CI run does not by itself confirm a production deployment.
+
+
+## COURTIQ 2.0 live intelligence
+
+The live NBA intelligence workspace adds a 30-second scoreboard refresh, ESPN game-summary box-score lookup, an injury-feed panel, and a server-side prop analysis endpoint. The prop lab reports observed last-5/10/20/season over/under/push frequencies and a transparent weighted descriptive baseline from ESPN game logs. It does not generate sportsbook prices, calibrated win probabilities, or guaranteed picks.
+
+### New endpoint
+
+- `GET /api/intelligence/props/:espnPlayerId?stat=pts|reb|ast|fg3m|pra&line=20.5&season=2027`
+
+The endpoint uses ESPN's unofficial public feed. Provider availability and completeness are not guaranteed. Live odds, a licensed market feed, persistent cross-device prediction storage, and an official NBA injury-report provider remain separate integrations.

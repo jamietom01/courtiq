@@ -323,7 +323,40 @@ button.primary{background:linear-gradient(120deg,#e1d4ff,#bda6f5)!important;colo
 .cqHeroFeatures b{display:block;font-size:12px}.cqHeroFeatures small{display:block;color:#9ca7bd;font-size:10px;margin-top:3px}
 .cqArrow{margin-left:auto;color:#bda7f5}
 @media(max-width:760px){.cqHero{grid-template-columns:1fr;gap:20px;padding:23px 19px}.cqHero h1{font-size:34px}.cqHeroFeatures{grid-template-columns:1fr}.cqHeroActions a{flex:1;text-align:center}}
-.appQuickNav{position:sticky;top:0;z-index:30;background:rgba(9,11,19,.92);backdrop-filter:blur(14px);border-bottom:1px solid #252d40;margin:0 -4px 14px;padding:10px 4px 13px}.appQuickNav a{transition:background .16s ease,color .16s ease,transform .16s ease}.appQuickNav a:focus-visible{outline:2px solid #d8c4ff;outline-offset:3px}.appQuickNav a:active{transform:scale(.97)}details[open]>summary{color:#d8c4ff}#pickSummary,#projectionLab{scroll-margin-top:82px}</style>
+.appQuickNav{position:sticky;top:0;z-index:30;background:rgba(9,11,19,.92);backdrop-filter:blur(14px);border-bottom:1px solid #252d40;margin:0 -4px 14px;padding:10px 4px 13px}.appQuickNav a{transition:background .16s ease,color .16s ease,transform .16s ease}.appQuickNav a:focus-visible{outline:2px solid #d8c4ff;outline-offset:3px}.appQuickNav a:active{transform:scale(.97)}details[open]>summary{color:#d8c4ff}#pickSummary,#projectionLab{scroll-margin-top:82px}
+/* COURTIQ 2.0 live intelligence workspace */
+.cq2{margin:18px 0 22px;border:1px solid #303746;border-radius:22px;background:linear-gradient(145deg,#171d29,#10151e);padding:20px}
+.cq2Head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+.cq2Eyebrow{font-size:10px;font-weight:900;letter-spacing:.16em;color:#aebbd0}
+.cq2Title{font-size:clamp(22px,3vw,30px);font-weight:900;letter-spacing:-.04em;margin:4px 0}
+.cq2Grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.65fr);gap:13px}
+.cq2Card{min-width:0;border:1px solid #2d3747;border-radius:16px;background:#111722;padding:15px}
+.cq2Games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.cq2Game{width:100%;text-align:left;background:#171f2c;border:1px solid #303c4d;border-radius:13px;padding:12px;min-width:0}
+.cq2Game strong{display:block;font-size:13px;line-height:1.35}
+.cq2Game small{display:block;color:#a5b1c2;font-size:11px;margin-top:6px}
+.cq2Game .cq2Score{font-size:20px;font-weight:900;margin-top:8px}
+.cq2Game.isLive{border-color:#80515b}
+.cq2Kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.cq2Kpis>div{border:1px solid #2b3545;border-radius:12px;padding:10px;background:#151c28}
+.cq2Kpis small{display:block;color:#98a6ba;font-size:10px}
+.cq2Kpis b{display:block;font-size:21px;margin-top:3px}
+.cq2Injuries{max-height:340px;overflow:auto}
+.cq2Injury{padding:9px 0;border-bottom:1px solid #2a3442;font-size:12px}
+.cq2Injury b{display:block}
+.cq2Form{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.cq2Form input,.cq2Form select{min-width:0;flex:1}
+.cq2Result{font-size:12px;color:#c8d3e4;line-height:1.6}
+.cq2Table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+.cq2Table th,.cq2Table td{padding:9px 7px;border-top:1px solid #2d3747;text-align:left}
+.cq2Table th{color:#9eabc0;font-size:10px}
+.cq2Note{color:#9caabe;font-size:11px;line-height:1.5;margin-top:10px}
+.cq2Pill{display:inline-flex;padding:5px 9px;border-radius:30px;background:#263246;color:#d6e2f4;font-size:10px;font-weight:800}
+.cq2Pill.live{background:#43242b;color:#ffb0b0}
+@media(max-width:820px){.cq2Grid{grid-template-columns:1fr}}
+@media(max-width:560px){.cq2{padding:13px}.cq2Games{grid-template-columns:1fr}.cq2Kpis b{font-size:18px}.cq2Form{display:grid;grid-template-columns:1fr 1fr}.cq2Form input:first-child{grid-column:1/-1}}
+
+</style>
 </head>
 <body><main class="wrap">
 <header class="top"><div class="brand"><div class="mark">C</div><div>COURTIQ<small>ALL-SPORTS INTELLIGENCE</small></div></div><div class="status" id="topStatus"><span class="dot"></span>LIVE DATA STATUS</div></header>
@@ -401,7 +434,18 @@ button.primary{background:linear-gradient(120deg,#e1d4ff,#bda6f5)!important;colo
 </section>\n<section id="featureBoard">
 <div class="card" id="featuredGame"><div class="eyebrow">COURTIQ · LIVE GAME CENTER</div><div class="empty">Loading today's NBA scoreboard…</div></div>
 <aside class="card" id="featureAside"><div class="eyebrow">LIVE BOARD</div><div class="big">NBA scoreboard</div><p class="muted">All games returned by the live provider for the selected date.</p><div class="miniStat"><span>Games loaded</span><b id="featureCount">—</b></div><div class="miniStat"><span>Live now</span><b id="featureLive">—</b></div><div class="miniStat"><span>Final</span><b id="featureFinal">—</b></div><p class="muted" style="font-size:11px;margin-top:14px">Scores refresh automatically while today's board is open.</p></aside>
-</section><h1 class="pageHeading">Today’s games</h1><p class="sub pageSub">Live scores, upcoming matchups and final results.</p>
+</section>
+<section class="cq2" id="cq2Intelligence">
+ <div class="cq2Head"><div><div class="cq2Eyebrow">COURTIQ 2.0 · LIVE NBA INTELLIGENCE</div><div class="cq2Title">The player-prop command center</div><div class="muted" style="font-size:12px">Live scoreboard, injury feed and transparent player-stat analysis in one workspace.</div></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="cq2Pill" id="cq2LiveStatus">CONNECTING</span><button type="button" id="cq2Refresh">Refresh now</button></div></div>
+ <div class="cq2Kpis"><div><small>GAMES TODAY</small><b id="cq2GameCount">—</b></div><div><small>LIVE GAMES</small><b id="cq2LiveCount">—</b></div><div><small>INJURY RECORDS</small><b id="cq2InjuryCount">—</b></div></div>
+ <div class="cq2Grid">
+  <div class="cq2Card"><div class="row"><b>NBA GAME BOARD</b><span class="muted" id="cq2Updated" style="font-size:10px">Awaiting feed</span></div><div id="cq2Games" class="cq2Games" style="margin-top:12px"><div class="empty">Loading today's games…</div></div><div id="cq2Boxscore" class="cq2Result" style="margin-top:12px">Select a game to load its live box score when available.</div></div>
+  <div class="cq2Card"><div class="row"><b>INJURY INTELLIGENCE</b><span class="cq2Pill">ESPN FEED</span></div><div id="cq2Injuries" class="cq2Injuries" style="margin-top:10px"><div class="empty">Loading injury report…</div></div><p class="cq2Note">ESPN's public feed is unofficial. A missing player record does not mean the player is cleared. Confirm availability against the official NBA game-day report.</p></div>
+  <div class="cq2Card" style="grid-column:1/-1"><div class="row"><b>PLAYER PROP LAB</b><span class="cq2Pill">REAL GAME LOGS · NO FABRICATED ODDS</span></div><p class="muted" style="font-size:12px;margin:7px 0">Search a player, enter the exact line you see at your sportsbook, and compare observed over/under results over the last 5, 10, 20 and season games.</p><div class="cq2Form"><input id="cq2PlayerSearch" type="search" placeholder="Search NBA player (e.g. Kevin Durant)" aria-label="Search NBA player"><select id="cq2Stat"><option value="pts">Points</option><option value="reb">Rebounds</option><option value="ast">Assists</option><option value="fg3m">3-pointers made</option><option value="pra">PRA</option></select><input id="cq2Line" type="number" min="0" step="0.5" placeholder="Exact prop line"><button type="button" class="primary" id="cq2Analyze">Analyze player</button></div><div id="cq2PlayerStatus" class="cq2Result">No player selected.</div><div id="cq2PropResult" class="cq2Result" style="margin-top:10px"></div><p class="cq2Note">Projection is a descriptive weighted baseline, not a calibrated probability. Hit rates are historical sample frequencies, not guaranteed outcomes. ESPN data is an unofficial public feed. Live sportsbook odds and licensed prop markets are not currently connected.</p></div>
+ </div>
+</section>
+
+<h1 class="pageHeading">Today’s games</h1><p class="sub pageSub">Live scores, upcoming matchups and final results.</p>
 <div class="grid">
 <section class="card hero introCard"><div class="eyebrow">Command center · sample workspace</div><div class="row"><div><div class="big">Tonight's board</div><div class="muted">Explore the sample player pool and test a line against illustrative game logs.</div></div><span class="tag">BETA</span></div><div class="chips"><span class="chip">Player research</span><span class="chip">Prop comparison</span><span class="chip">Pick journal</span><span class="chip">Watchlist</span></div></section>
 <section class="card side integrityCard"><div class="eyebrow">Model integrity</div><div class="big">No fake edge.</div><p class="muted">Live directory lookup is separate from the sample-stat evaluator. No prediction accuracy is claimed.</p><div class="row"><span class="muted">Provider</span><b id="providerStatus" class="negative">Checking…</b></div><div id="providerMessage" class="muted" style="font-size:12px;margin-top:8px">Checking server connection.</div><div style="margin-top:10px"><button id="testProviderButton">Test live connection</button></div><div class="bar"><span id="providerBar" style="width:18%;background:var(--amber)"></span></div></section>

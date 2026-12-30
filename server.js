@@ -327,6 +327,26 @@ http.createServer(async(req,res)=>{
       return send(res,200,{data,meta:{provider:'ESPN',source:'ESPN public NBA league injury feed',fetched_at:fetchedAt,cache_ttl_seconds:60,team_records_returned:teams.length,official_nba_report:false,unofficial:true,integrity_note:'A missing team/player entry is unknown, not confirmation that the player is healthy. Verify game-day availability against the NBA official injury report.'}});
     }catch(error){console.error('[COURTIQ] ESPN injury feed failed',{status:error.status||null,message:error.message||'unknown'});return send(res,error.status||502,{error:'espn_injuries_unavailable',message:error.message||'ESPN injury data is temporarily unavailable.'});}
   }
+  if(url.pathname.startsWith('/api/intelligence/props/')){
+    const id=url.pathname.split('/')[4];
+    const stat=(url.searchParams.get('stat')||'pts').trim().toLowerCase();
+    const lineText=url.searchParams.get('line')||'';
+    const line=Number(lineText);
+    const season=Number(url.searchParams.get('season')||((new Date().getUTCMonth()>=9?new Date().getUTCFullYear()+1:new Date().getUTCFullYear())));
+    if(!/^\\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
+    if(!['pts','reb','ast','fg3m','pra'].includes(stat))return send(res,400,{error:'invalid_stat',allowed:['pts','reb','ast','fg3m','pra']});
+    if(lineText.trim()===''||!Number.isFinite(line)||line<0)return send(res,400,{error:'invalid_line',message:'Provide a non-negative numeric prop line.'});
+    if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear()+1)return send(res,400,{error:'invalid_season'});
+    try{
+      const payload=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+encodeURIComponent(id)+'/gamelog?season='+season);
+      const rows=parseEspnBacktestRows(payload).reverse();
+      const data=analyzePropRows(rows,{stat,line});
+      return send(res,200,{data,meta:{provider:'ESPN',source:'ESPN public athlete game log',player_id:id,season,unofficial:true,fetched_at:new Date().toISOString()}});
+    }catch(error){
+      console.error('[COURTIQ] prop intelligence failed',{id,stat,season,message:error.message||'unknown'});
+      return send(res,error.status||502,{error:'prop_analysis_unavailable',message:error.message||'Player prop analysis is temporarily unavailable.'});
+    }
+  }
   if(url.pathname==='/api/health') return send(res,200,{ok:true,service:'COURTIQ',timestamp:new Date().toISOString()});
   if(url.pathname==='/api/status') return send(res,200,{provider:'ESPN + BALLDONTLIE',configured:Boolean(process.env.BALLDONTLIE_API_KEY),availableFeatures:['espn_player_search','espn_player_game_logs','espn_season_stats','espn_scoreboard','espn_injuries','player_directory','team_directory'],planDependentFeatures:['balldontlie_games','balldontlie_standings','balldontlie_season_averages','balldontlie_player_game_stats','balldontlie_injuries','balldontlie_player_props'],message:'ESPN public endpoints provide unofficial NBA player search, game logs, season stats, scoreboard, and injury data without a BALLDONTLIE key. BALLDONTLIE is optional; its advanced endpoints remain subscription-dependent.'});
   if(url.pathname==='/api/test-provider'){
