@@ -96,7 +96,7 @@ async function espnSiteGet(path){
  if(!response.ok)throw Object.assign(new Error('ESPN scoreboard returned HTTP '+response.status),{status:response.status});
  const data=await response.json();
  if(!data||typeof data!=='object')throw Object.assign(new Error('ESPN scoreboard returned an invalid response'),{status:502});
- espnCache.set(key,{data,expires:now+30000});if(espnCache.size>300)espnCache.delete(espnCache.keys().next().value);return data;
+ espnCache.set(key,{data,expires:now+30000,fetchedAt:new Date().toISOString()});if(espnCache.size>300)espnCache.delete(espnCache.keys().next().value);return data;
 }
 const oddsProviderCache=new Map();
 let oddsQuotaBlockedUntil=0;
