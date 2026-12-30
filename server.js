@@ -288,7 +288,7 @@ http.createServer(async(req,res)=>{
   }
   if(url.pathname.startsWith('/api/nba/players/')&&url.pathname.endsWith('/games')){
     const id=url.pathname.split('/')[4],season=url.searchParams.get('season')||((new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1)+'-'+String((new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1)+1).slice(-2));
-    if(!/^\\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
+    if(!/^\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
     if(!/^\\d{4}-\\d{2}$/.test(season))return send(res,400,{error:'invalid_season'});
     try{
       const payload=await nbaStatsGet('playergamelog?PlayerID='+encodeURIComponent(id)+'&Season='+encodeURIComponent(season)+'&SeasonType=Regular%20Season');
@@ -359,7 +359,7 @@ http.createServer(async(req,res)=>{
     const lineText=url.searchParams.get('line')||'';
     const line=Number(lineText);
     const season=Number(url.searchParams.get('season')||((new Date().getUTCMonth()>=9?new Date().getUTCFullYear()+1:new Date().getUTCFullYear())));
-    if(!/^\\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
+    if(!/^\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
     if(!['pts','reb','ast','fg3m','pra'].includes(stat))return send(res,400,{error:'invalid_stat',allowed:['pts','reb','ast','fg3m','pra']});
     if(lineText.trim()===''||!Number.isFinite(line)||line<0)return send(res,400,{error:'invalid_line',message:'Provide a non-negative numeric prop line.'});
     if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear()+1)return send(res,400,{error:'invalid_season'});
@@ -384,7 +384,7 @@ http.createServer(async(req,res)=>{
           if(candidates.length<2||candidates.length>8)return send(res,400,{error:'invalid_candidate_count',message:'Provide 2 to 8 player-prop candidates.'});
           const seasonDefault=new Date().getUTCMonth()>=9?new Date().getUTCFullYear()+1:new Date().getUTCFullYear();
           const built=await Promise.all(candidates.map(async(candidate,index)=>{
-            if(!candidate||!/^\\d+$/.test(String(candidate.playerId||'')))throw new TypeError('Candidate '+(index+1)+' needs a valid ESPN playerId.');
+            if(!candidate||!/^\d+$/.test(String(candidate.playerId||'')))throw new TypeError('Candidate '+(index+1)+' needs a valid ESPN playerId.');
             const stat=String(candidate.stat||'pts').toLowerCase();
             if(!['pts','reb','ast','fg3m','pra'].includes(stat))throw new TypeError('Candidate '+(index+1)+' has an unsupported statistic.');
             const line=Number(candidate.line);
