@@ -8,7 +8,7 @@ test('prediction store reports disabled when DATABASE_URL is absent', async () =
   const store = createPredictionStore({ connectionString: null });
   assert.equal(store.configured, false);
   assert.deepEqual(await store.health(), { configured: false, connected: false });
-  assert.equal((await store.save({ legs: [] })).saved, false);
+  assert.equal((await store.save({ legs: [] }, 'test', 'not-a-uuid')).saved, false);
   assert.deepEqual(await store.list(), { available: false, reason: 'database_not_configured', rows: [] });
 });
 
@@ -28,12 +28,14 @@ test('prediction store creates schema once and saves and lists safely', async ()
     async end() {}
   }
   const store = createPredictionStore({ connectionString: 'postgres://test', PoolClass: FakePool });
-  const saved = await store.save({ legCount: 2 }, 'test');
+  const ownerToken = '123e4567-e89b-42d3-a456-426614174000';
+  const saved = await store.save({ legCount: 2 }, 'test', ownerToken);
   assert.equal(saved.saved, true);
   assert.equal(saved.id, '42');
-  const listed = await store.list(10);
+  const listed = await store.list(ownerToken, 10);
   assert.equal(listed.available, true);
   assert.equal(listed.rows[0].payload.legCount, 2);
   assert.equal(calls.filter(call => call.sql.includes('CREATE TABLE')).length, 1);
+  assert.equal(calls.some(call => call.sql.includes('owner_token = $1')), true);
   await store.close();
 });
