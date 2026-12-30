@@ -410,6 +410,94 @@ http.createServer(async(req,res)=>{
       return send(res,error.status||502,{error:'prop_analysis_unavailable',message:error.message||'Player prop analysis is temporarily unavailable.'});
     }
   }
+  if(url.pathname==='/api/intelligence/build'&&req.method==='POST'){
+    let body='';
+    req.on('data',chunk=>{body+=chunk;if(body.length>4000)req.destroy();});
+    req.on('end',async()=>{
+      try{
+        const request=JSON.parse(body||'{}');
+        const clientId=String(request.clientId||'');
+        if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientId))return send(res,400,{error:'history_session_required',message:'Refresh the page and try again.'});
+        const mode=['safe','value'].includes(request.mode)?request.mode:'safe';
+        const targetLegs=Math.max(2,Math.min(5,Math.floor(Number(request.legs)||3)));
+        const eventResult=await oddsApiGet('/sports/basketball_nba/events',{});
+        if(eventResult.error)return send(res,eventResult.status||503,{error:eventResult.error,message:eventResult.message||'Live NBA events are unavailable.'});
+        const events=Array.isArray(eventResult.data)?eventResult.data:[];
+        const seasonDefault=new Date().getUTCMonth()>=9?new Date().getUTCFullYear()+1:new Date().getUTCFullYear();
+        const marketMap={player_points:'pts',player_rebounds:'reb',player_assists:'ast',player_threes:'fg3m',player_points_rebounds_assists:'pra'};
+        const markets=Object.keys(marketMap).join(',');
+        const propResults=await Promise.all(events.slice(0,12).map(async event=>{
+          const odds=await oddsApiGet('/sports/basketball_nba/events/'+encodeURIComponent(event.id)+'/odds',{regions:'us',markets,oddsFormat:'american',dateFormat:'iso'});
+          if(odds.error||!Array.isArray(odds.data))return [];
+          const found=[];
+          for(const book of odds.data.flatMap(x=>x.bookmakers||[])){
+            for(const market of book.markets||[]){
+              const stat=marketMap[market.key];if(!stat)continue;
+              for(const outcome of market.outcomes||[]){
+                if(!['over','under'].includes(String(outcome.name||'').toLowerCase())||!outcome.description||!Number.isFinite(Number(outcome.point))||!Number.isFinite(Number(outcome.price)))continue;
+                found.push({player:String(outcome.description).trim(),stat,line:Number(outcome.point),direction:String(outcome.name).toLowerCase(),price:Number(outcome.price),book:book.title||book.key,eventId:event.id,matchup:(event.away_team||'')+' @ '+(event.home_team||'')});
+              }
+            }
+          }
+          return found;
+        }));
+        const unique=new Map();
+        for(const item of propResults.flat()){
+          const key=[item.player.toLowerCase(),item.stat,item.line,item.direction].join('|');
+          const old=unique.get(key);
+          if(!old||item.price>old.price)unique.set(key,item);
+        }
+        const raw=[...unique.values()].slice(0,90);
+        if(!raw.length)return send(res,404,{error:'no_live_player_props',message:'No supported NBA player props were returned for upcoming events.'});
+        const scored=await Promise.all(raw.map(async item=>{
+          try{
+            const search=await espnGet('/apis/search/v2?query='+encodeURIComponent(item.player)+'&sport=basketball&limit=10');
+            const athlete=espnAthleteItems(search).find(x=>{
+              const name=String(x.displayName||x.fullName||x.name||'').trim().toLowerCase();
+              return name===item.player.toLowerCase();
+            })||espnAthleteItems(search)[0];
+            if(!athlete)return null;
+            const refMatch=athlete.$ref&&athlete.$ref.match(/athletes\/(\d+)/);
+            const id=String(athlete.id||athlete.uid||refMatch&&refMatch[1]||'').match(/\d+/)?.[0];
+            if(!id)return null;
+            const logs=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/gamelog?season='+seasonDefault);
+            const rows=parseEspnBacktestRows(logs).reverse();
+            const analysis=analyzePropRows(rows,{stat:item.stat,line:item.line});
+            const recent=analysis.windows&&analysis.windows.last10;
+            const season=analysis.windows&&analysis.windows.season;
+            const sample=recent&&recent.games>=5?recent:season;
+            if(!sample||sample.games<5)return null;
+            const hitRate=item.direction==='over'?sample.overRate:sample.underRate;
+            if(!Number.isFinite(hitRate))return null;
+            const implied=item.price>0?100/(1+item.price/100):100/(1+100/Math.abs(item.price));
+            const edge=hitRate-implied;
+            return {...item,playerId:id,hitRate:Number(hitRate.toFixed(2)),sample:sample.games,average:Number(sample.average.toFixed(2)),impliedPct:Number(implied.toFixed(2)),edgePct:Number(edge.toFixed(2)),window:sample===recent?'last10':'season'};
+          }catch(_){return null;}
+        }));
+        const valid=scored.filter(Boolean);
+        if(!valid.length)return send(res,502,{error:'player_history_unavailable',message:'Live props were found, but matching ESPN player histories could not be verified. No picks were invented.'});
+        valid.sort((a,b)=>mode==='value'?(b.edgePct-a.edgePct||b.sample-a.sample):(b.hitRate-a.hitRate||b.sample-a.sample));
+        const chosen=[],seenPlayers=new Set();
+        for(const pick of valid){
+          if(chosen.length>=targetLegs)break;
+          if(seenPlayers.has(pick.playerId))continue;
+          if(mode==='safe'&&(pick.sample<8||pick.hitRate<65))continue;
+          if(mode==='value'&&(pick.sample<8||pick.edgePct<3))continue;
+          seenPlayers.add(pick.playerId);chosen.push(pick);
+        }
+        if(chosen.length<2)return send(res,422,{error:'insufficient_evidence',message:'The live markets did not produce at least two picks meeting this strategy’s evidence thresholds. Try Best Value or fewer legs later.',meta:{propsEvaluated:valid.length,mode}});
+        const legs=chosen.map((p,index)=>({index:index+1,label:p.player+' '+p.stat.toUpperCase(),playerId:p.playerId,stat:p.stat,direction:p.direction,line:p.line,observedHitRate:p.hitRate,sample:p.sample,average:p.average,confidenceInterval95:null,price:p.price,book:p.book,matchup:p.matchup,impliedPct:p.impliedPct,edgePct:p.edgePct,window:p.window}));
+        const data={mode,legs,legCount:legs.length,propsEvaluated:valid.length,source:'The Odds API live player props + ESPN public game logs',combinedHistoricalFrequencyOnlyPct:Number((legs.reduce((v,p)=>v*p.observedHitRate/100,1)*100).toFixed(3)),warnings:['Historical hit rates are descriptive, not calibrated future probabilities.','Parlay legs may be correlated; multiplying individual hit rates is not a reliable joint probability.','Player availability and sportsbook prices can change. Recheck before placing a wager.','No parlay is guaranteed to win.']};
+        const meta={provider:'The Odds API + ESPN',fetchedAt:new Date().toISOString(),forecast:false,guarantee:false,mode,bookmakerPricesAreLive:true};
+        const persistence=await predictionStore.save({data,meta},'ai_live_parlay_builder',clientId);
+        return send(res,200,{data,meta,persistence});
+      }catch(error){
+        console.error('[COURTIQ] AI parlay builder failed',error.message||'unknown');
+        return send(res,502,{error:'parlay_builder_failed',message:error.message||'The parlay builder could not complete.'});
+      }
+    });
+    return;
+  }
   if(url.pathname==='/api/intelligence/history'&&req.method==='GET'){
     const ownerToken=url.searchParams.get('client_id')||'';
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(ownerToken))return send(res,401,{error:'history_session_required',message:'A valid browser history session is required.'});
