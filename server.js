@@ -282,7 +282,7 @@ http.createServer(async(req,res)=>{
             pts:numberFrom(values.PTS),reb:numberFrom(values.REB),ast:numberFrom(values.AST),
             stl:numberFrom(values.STL),blk:numberFrom(values.BLK),turnover:numberFrom(values.TO),
             fg_pct:numberFrom(values['FG%']),fg3_pct:numberFrom(values['3P%']),ft_pct:numberFrom(values['FT%'])
-          }].filter(row=>row.games_played!==null);
+          }].filter(row=>row.games_played!==null&&row.games_played>=1&&row.games_played<=100);
           if(!normalized.length){
             const logData=await espnGet('/apis/common/v3/sports/basketball/nba/athletes/'+id+'/gamelog?season='+season);
             const logCategories=[...(Array.isArray(logData.categories)?logData.categories:[]),...(Array.isArray(logData.seasonTypes)?logData.seasonTypes.flatMap(type=>type.categories||[]):[])];
