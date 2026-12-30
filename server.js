@@ -684,9 +684,31 @@ http.createServer(async(req,res)=>{
     return;
   }
   if(url.pathname==='/api/odds/nba'){
-    const result=await oddsApiGet('/sports/basketball_nba/odds',{regions:'us',markets:'h2h,spreads,totals',oddsFormat:'american',dateFormat:'iso'});
+    // The dashboard currently displays moneyline prices only. Requesting every
+    // market and forwarding every bookmaker quote created a very large response
+    // without adding visible information. Keep the live feed, but return only
+    // the best US-region moneyline quote for each side plus the source count.
+    const result=await oddsApiGet('/sports/basketball_nba/odds',{regions:'us',markets:'h2h',oddsFormat:'american',dateFormat:'iso'});
     if(result.error)return send(res,result.status||502,{error:result.error,message:result.message,provider_message:result.provider_message||null});
-    return send(res,200,{...result,meta:{...result.meta,markets:['h2h','spreads','totals'],regions:['us'],refresh_seconds:20}});
+    const data=(Array.isArray(result.data)?result.data:[]).map(event=>{
+      const best=new Map(),books=Array.isArray(event.bookmakers)?event.bookmakers:[];
+      let latestUpdate=event.last_update||null;
+      for(const book of books){
+        for(const market of book.markets||[]){
+          if(market.key!=='h2h')continue;
+          for(const outcome of market.outcomes||[]){
+            const name=String(outcome.name||'').trim(),price=Number(outcome.price);
+            if(!name||!Number.isFinite(price))continue;
+            const key=name.toLowerCase(),updated=market.last_update||book.last_update||null,prior=best.get(key);
+            if(!prior||price>prior.price)best.set(key,{name,price,book:book.title||book.key||'Sportsbook',updated});
+            if(updated&&(!latestUpdate||String(updated)>String(latestUpdate)))latestUpdate=updated;
+          }
+        }
+      }
+      const compactBooks=[...best.values()].map(item=>({title:item.book,last_update:item.updated,markets:[{key:'h2h',last_update:item.updated,outcomes:[{name:item.name,price:item.price}]}]}));
+      return {id:event.id,sport_key:event.sport_key,commence_time:event.commence_time,home_team:event.home_team,away_team:event.away_team,last_update:latestUpdate,bookmakers_count:books.length,bookmakers:compactBooks};
+    });
+    return send(res,200,{...result,data,meta:{...result.meta,markets:['h2h'],regions:['us'],refresh_seconds:30,compact:true}});
   }
   if(url.pathname.startsWith('/api/odds/nba/events/')&&url.pathname.endsWith('/props')){
     const eventId=url.pathname.split('/')[5];
