@@ -462,7 +462,7 @@ http.createServer(async(req,res)=>{
         const clientId=String(request.clientId||'');
         if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientId))return send(res,400,{error:'history_session_required',message:'Refresh the page and try again.'});
         const mode=['safe','value'].includes(request.mode)?request.mode:'safe';
-        const targetLegs=mode==='safe'?Math.max(1,Math.min(2,Math.floor(Number(request.legs)||1))):Math.max(1,Math.min(5,Math.floor(Number(request.legs)||2)));
+        const targetLegs=mode==='safe'?1:Math.max(1,Math.min(5,Math.floor(Number(request.legs)||2)));
         const eventResult=await oddsApiGet('/sports/basketball_nba/events',{});
         if(eventResult.error)return send(res,eventResult.status||503,{error:eventResult.error,message:eventResult.message||'Live NBA events are unavailable.'});
         const events=Array.isArray(eventResult.data)?eventResult.data:[];
@@ -511,7 +511,7 @@ http.createServer(async(req,res)=>{
             const analysis=analyzePropRows(rows,{stat:item.stat,line:item.line});
             const recent=analysis.windows&&analysis.windows.last10;
             const season=analysis.windows&&analysis.windows.season;
-            const sample=recent&&recent.games>=10?recent:season&&season.games>=20?season:null;
+            const sample=season&&season.games>=20?season:null;
             if(!sample)return null;
             const hitRate=item.direction==='over'?sample.overRate:sample.underRate;
             if(!Number.isFinite(hitRate))return null;
@@ -528,13 +528,13 @@ http.createServer(async(req,res)=>{
         for(const pick of valid){
           if(chosen.length>=targetLegs)break;
           if(seenPlayers.has(pick.playerId))continue;
-          if(mode==='safe'&&(pick.sample<10||pick.hitRate<80||pick.edgePct<3||pick.price<-220||pick.price>100||pick.last5Games<5||pick.last5HitRate<60))continue;
+          if(mode==='safe'&&(pick.sample<20||pick.hitRate<80||pick.edgePct<5||pick.price<-180||pick.price>-110||pick.last5Games<5||pick.last5HitRate<80||!Number.isFinite(pick.last5HitRate)||!recent||recent.games<8||!Number.isFinite(recentDirectionRate)||recentDirectionRate<70))continue;
           if(mode==='value'&&(pick.sample<10||pick.edgePct<3))continue;
           seenPlayers.add(pick.playerId);chosen.push(pick);
         }
         if(chosen.length<targetLegs)return send(res,422,{error:'insufficient_evidence',message:mode==='safe'?'No selection currently meets the strict safety screen. No bet is the safest result; try again closer to tip-off.':'Not enough props meet the requested evidence screen. Reduce the number of picks or try again later.',meta:{propsEvaluated:valid.length,qualifiedPicks:chosen.length,requestedPicks:targetLegs,mode}});
         const legs=chosen.map((p,index)=>({index:index+1,label:p.player+' '+p.stat.toUpperCase(),playerId:p.playerId,stat:p.stat,direction:p.direction,line:p.line,observedHitRate:p.hitRate,sample:p.sample,average:p.average,confidenceInterval95:null,price:p.price,book:p.book,matchup:p.matchup,impliedPct:p.impliedPct,edgePct:p.edgePct,window:p.window,last5HitRate:p.last5HitRate,last5Games:p.last5Games}));
-        const data={mode,legs,legCount:legs.length,propsEvaluated:valid.length,source:'The Odds API live player props + ESPN public game logs',combinedHistoricalFrequencyOnlyPct:Number((legs.reduce((v,p)=>v*p.observedHitRate/100,1)*100).toFixed(3)),selectionPolicy:mode==='safe'?'Strict screen: one or two picks max; at least 10 recent games or 20 season games; 80% observed hit rate; positive price edge; recent form and price bounds.':'Value screen; not a safety rating.',warnings:['Historical hit rates are descriptive, not calibrated future probabilities.','Parlay legs may be correlated; multiplying individual hit rates is not a reliable joint probability.','Player availability and sportsbook prices can change. Recheck before placing a wager.','No parlay is guaranteed to win.']};
+        const data={mode,legs,legCount:legs.length,propsEvaluated:valid.length,source:'The Odds API live player props + ESPN public game logs',combinedHistoricalFrequencyOnlyPct:Number((legs.reduce((v,p)=>v*p.observedHitRate/100,1)*100).toFixed(3)),selectionPolicy:mode==='safe'?'Strict screen: exactly one pick max; at least 20 season games; at least 80% season hit rate; at least 70% last-10 and 80% last-5 hit rate; at least 5 percentage points over market-implied probability; American price -180 to -110. No qualifying pick means NO BET.':'Value screen; not a safety rating.',warnings:['Historical hit rates are descriptive, not calibrated future probabilities.','Safe mode intentionally returns at most one selection; a single is lower-complexity than a parlay but can still lose.','Player availability, starting status, minutes and sportsbook prices can change; independently verify before wagering.','No bet is preferred to a weak selection. No wager or parlay is guaranteed to win.']};
         const meta={provider:'The Odds API + ESPN',fetchedAt:new Date().toISOString(),forecast:false,guarantee:false,mode,bookmakerPricesAreLive:true};
         const persistence=await predictionStore.save({data,meta},'ai_live_parlay_builder',clientId);
         return send(res,200,{data,meta,persistence});
