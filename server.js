@@ -620,7 +620,31 @@ http.createServer(async(req,res)=>{
           edge5:valid.filter(p=>p.edgePct>=5).length,
           allSingleLegRules:valid.filter(p=>p.sample>=20&&p.hitRate>=80&&p.edgePct>=5&&p.price>=-180&&p.price<=-110&&p.last5Games>=5&&Number.isFinite(p.last5HitRate)&&p.last5HitRate>=80&&p.last10Games>=8&&Number.isFinite(p.last10HitRate)&&p.last10HitRate>=70).length
         }:null;
-        if(chosen.length<targetLegs)return send(res,422,{error:'insufficient_evidence',message:mode==='safe'?'No selection currently meets the strict safety screen. No bet is the safest result; try again closer to tip-off.':'Not enough props meet the requested evidence screen. Reduce the number of picks or try again later.',meta:{propsEvaluated:valid.length,qualifiedPicks:chosen.length,requestedPicks:targetLegs,eventsAvailable:events.length,eventsChecked:eventsAttempted,uniqueProps:unique.size,marketsChecked:Object.keys(marketMap).length,screenDiagnostics,mode}});
+        if(chosen.length<targetLegs){
+          const nearMissCandidates=[];
+          if(mode==='safe'){
+            const ranked=valid.map(p=>{
+              const checks=[
+                {key:'season_sample',label:'20+ season games',pass:p.sample>=20},
+                {key:'season_rate',label:'80% season hit rate',pass:p.hitRate>=80},
+                {key:'last5_rate',label:'80% last-5 hit rate',pass:p.last5Games>=5&&Number.isFinite(p.last5HitRate)&&p.last5HitRate>=80},
+                {key:'last10_rate',label:'70% last-10 hit rate',pass:p.last10Games>=8&&Number.isFinite(p.last10HitRate)&&p.last10HitRate>=70},
+                {key:'price_range',label:'Odds between -180 and -110',pass:p.price>=-180&&p.price<=-110},
+                {key:'edge',label:'5%+ historical edge',pass:p.edgePct>=5}
+              ];
+              return {pick:p,checks,score:checks.filter(check=>check.pass).length};
+            }).sort((a,b)=>b.score-a.score||b.edgePct-a.edgePct||b.hitRate-a.hitRate||b.sample-a.sample);
+            const seenNearPlayers=new Set();
+            for(const item of ranked){
+              const p=item.pick;
+              if(seenNearPlayers.has(p.playerId))continue;
+              seenNearPlayers.add(p.playerId);
+              nearMissCandidates.push({player:p.player,playerId:p.playerId,stat:p.stat,direction:p.direction,line:p.line,price:p.price,book:p.book,matchup:p.matchup,sample:p.sample,hitRate:p.hitRate,last5Games:p.last5Games,last5HitRate:p.last5HitRate,last10Games:p.last10Games,last10HitRate:p.last10HitRate,edgePct:p.edgePct,checksPassed:item.score,checksTotal:item.checks.length,failedRules:item.checks.filter(check=>!check.pass).map(check=>check.label)});
+              if(nearMissCandidates.length>=targetLegs)break;
+            }
+          }
+          return send(res,422,{error:'insufficient_evidence',message:mode==='safe'?'No selection currently meets the strict safety screen. Review the near-miss candidates, but do not treat them as approved picks.':'Not enough props meet the requested evidence screen. Reduce the number of picks or try again later.',meta:{propsEvaluated:valid.length,qualifiedPicks:chosen.length,requestedPicks:targetLegs,eventsAvailable:events.length,eventsChecked:eventsAttempted,uniqueProps:unique.size,marketsChecked:Object.keys(marketMap).length,screenDiagnostics,nearMissCandidates,mode}});
+        }
         const legs=chosen.map((p,index)=>({index:index+1,label:p.player+' '+p.stat.toUpperCase(),playerId:p.playerId,stat:p.stat,direction:p.direction,line:p.line,observedHitRate:p.hitRate,sample:p.sample,average:p.average,confidenceInterval95:null,price:p.price,book:p.book,matchup:p.matchup,impliedPct:p.impliedPct,edgePct:p.edgePct,window:p.window,last5HitRate:p.last5HitRate,last5Games:p.last5Games}));
         const data={mode,legs,legCount:legs.length,propsEvaluated:valid.length,source:[...providersUsed,'ESPN public game logs'].join(' + '),combinedHistoricalFrequencyOnlyPct:Number((legs.reduce((v,p)=>v*p.observedHitRate/100,1)*100).toFixed(3)),selectionPolicy:mode==='safe'?'Strict 3–4 leg screen; at least 20 season games; at least 80% season hit rate; at least 70% last-10 and 80% last-5 hit rate; at least 5 percentage points over market-implied probability; American price -180 to -110; no repeated player. If fewer than requested qualify, return NO BET rather than weakening the screen.':'Value screen; not a safety rating.',warnings:['Historical hit rates are descriptive, not calibrated future probabilities.','Safe mode requests 3–4 independently screened legs; multi-leg parlays are higher risk and can still lose. Fewer than the requested qualifying legs means NO BET.','Player availability, starting status, minutes and sportsbook prices can change; independently verify before wagering.','No bet is preferred to a weak selection. No wager or parlay is guaranteed to win.']};
         const meta={provider:[...providersUsed,'ESPN'].join(' + '),fetchedAt:new Date().toISOString(),forecast:false,guarantee:false,mode,bookmakerPricesAreLive:true};
