@@ -64,3 +64,17 @@ test('flags multiple legs built from the same player as correlated', () => {
   assert.deepEqual(result.repeatedPlayerLegs, [{ playerId: '123', count: 2 }]);
   assert.ok(result.warnings.some(warning => warning.includes('same player')));
 });
+
+test('rejects missing historical hit rates rather than converting null to zero', () => {
+  assert.throws(() => buildHistoricalLeg(
+    { label: 'Unavailable over', direction: 'over', window: 'last5', line: 10.5 },
+    { windows: { last5: { games: 5, overRate: null, underRate: 100, average: 9, push: 0 } } }
+  ), /hit rate is unavailable/);
+});
+
+test('rejects invalid candidate lines before building historical legs', () => {
+  assert.throws(() => buildHistoricalLeg(
+    { label: 'Invalid line', direction: 'over', window: 'last5', line: -1 },
+    { windows: { last5: { games: 5, overRate: 80, underRate: 20, average: 12, push: 0 } } }
+  ), /non-negative prop line/);
+});
