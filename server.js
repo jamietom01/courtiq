@@ -570,7 +570,7 @@ http.createServer(async(req,res)=>{
       return send(res,200,{data:players,game:{id:eventId,status:comp.status?.type?.shortDetail||comp.status?.type?.description||null,period:comp.status?.period||null,clock:comp.status?.displayClock||null,competitors:(comp.competitors||[]).map(x=>({team:x.team?.displayName||null,score:x.score??null,homeAway:x.homeAway||null}))},meta:{provider:'ESPN',source:'ESPN event summary box score',fetched_at:new Date().toISOString(),count:players.length,unofficial:true,note:players.length?'Provider returned box-score player rows.':'No player box-score rows returned; game may not have started or provider has not published stats.'}});
     }catch(error){return send(res,error.status||502,{error:'live_boxscore_unavailable',message:error.message||'Live box score unavailable.'});}
   }
-  if(url.pathname==='/api/espn/games'){
+  if(url.pathname==='/api/espn/games'||url.pathname==='/api/espn/nba/games'){
     const startDate=url.searchParams.get('start_date')||new Date().toISOString().slice(0,10);
     const endDate=url.searchParams.get('end_date')||startDate;
     const validDate=value=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const d=new Date(value+'T00:00:00Z');return !Number.isNaN(d.getTime())&&d.toISOString().slice(0,10)===value;};
