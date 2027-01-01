@@ -709,13 +709,16 @@ http.createServer(async(req,res)=>{
           const nearMissCandidates=[];
           if(mode==='safe'){
             const ranked=valid.map(p=>{
+              const matchupKey=String(p.matchup||p.eventId||'').trim().toLowerCase();
+              const matchupAvailable=!matchupKey||!seenSafeMatchups.has(matchupKey);
               const checks=[
                 {key:'season_sample',label:'20+ season games',pass:p.sample>=20},
                 {key:'season_rate',label:'80% season hit rate',pass:p.hitRate>=80},
                 {key:'last5_rate',label:'80% last-5 hit rate',pass:p.last5Games>=5&&Number.isFinite(p.last5HitRate)&&p.last5HitRate>=80},
                 {key:'last10_rate',label:'70% last-10 hit rate',pass:p.last10Games>=8&&Number.isFinite(p.last10HitRate)&&p.last10HitRate>=70},
                 {key:'price_range',label:'Odds between -180 and -110',pass:p.price>=-180&&p.price<=-110},
-                {key:'edge',label:'5%+ historical edge',pass:p.edgePct>=5}
+                {key:'edge',label:'5%+ historical edge',pass:p.edgePct>=5},
+                {key:'one_per_matchup',label:'Only one pick per matchup',pass:matchupAvailable}
               ];
               return {pick:p,checks,score:checks.filter(check=>check.pass).length};
             }).sort((a,b)=>b.score-a.score||b.pick.edgePct-a.pick.edgePct||b.pick.hitRate-a.pick.hitRate||b.pick.sample-a.pick.sample);
