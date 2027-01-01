@@ -347,6 +347,43 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 @media(max-width:850px){.app{width:calc(100% - 24px)!important;padding-top:15px!important}#dashboardPage{display:flex!important;flex-direction:column!important;gap:13px!important}#dashboardPage>.intro,#dashboardPage>.slip,#dashboardPage>.games{width:100%!important}.intro{min-height:0!important;padding:25px 20px!important}.intro h1{font-size:clamp(45px,11vw,65px)!important}#dashboardPage>.slip,#dashboardPage>.games{padding:16px!important}#statsPage,#injuriesPage{padding:15px!important}.page-nav{max-width:none!important}}
 @media(max-width:430px){.app{width:calc(100% - 18px)!important}.top{margin-bottom:15px!important}.logo{font-size:22px!important}.page-tab{font-size:8px!important;padding:11px 4px!important}.intro{padding:22px 16px!important}.intro h1{font-size:43px!important}.hero-metric{padding:8px 9px!important;min-width:0!important;flex:1}.hero-metric span{font-size:7px!important}.hero-metric b{font-size:18px!important}.slip,.games{border-radius:17px!important}}
 
+
+/* COURTIQ RotoBot-inspired interface pass — CSS only; all existing scripts and data bindings preserved */
+:root{--bg:#090b12;--card:#121622;--card2:#191f30;--line:#292f43;--text:#f5f5fa;--muted:#969db1;--accent:#b5a0ff;--accent2:#83d9c4;--warn:#f3c77b;--danger:#ff8494}
+html{background:#090b12}
+body{background:radial-gradient(ellipse at 82% -12%,#2b2347 0,transparent 35%),radial-gradient(ellipse at 0 38%,#142a37 0,transparent 32%),#090b12!important;color:var(--text)!important;font-family:"DM Sans","Avenir Next",system-ui,sans-serif!important}
+.app{width:min(1240px,calc(100% - 36px));padding:22px 0 48px}
+.top{margin-bottom:17px}.logo{font-size:23px;letter-spacing:.12em}.logo em{color:var(--accent)}
+.live{background:#13231f;border-color:#315c50;color:#91e8ca;border-radius:8px;font-size:9px;letter-spacing:.12em}
+.page-nav{max-width:560px;background:#111522;border:1px solid #30354a;border-radius:12px;padding:4px;box-shadow:0 12px 35px #0005}
+.page-tab{border-radius:9px;color:#a2a7b9;font-size:10px;letter-spacing:.1em;padding:12px 9px}
+.page-tab.active{background:linear-gradient(110deg,#c3b2ff,#8fa9ff);color:#111322;box-shadow:0 4px 18px #a99aff35}
+.app>a[href="/player-lab"]{background:#171a2a!important;border:1px solid #42405f!important;color:#d0c5ff!important;border-radius:10px!important}
+#dashboardPage{grid-template-columns:minmax(0,1.35fr) minmax(330px,.85fr);grid-template-areas:"intro intro" "games slip";gap:15px 17px}
+.intro{grid-area:intro;background:linear-gradient(115deg,#1c2033,#171b2a 56%,#24203b);border:1px solid #41415d;border-radius:17px;padding:24px 25px;box-shadow:0 20px 55px #0006}
+.intro:before,.intro:after{opacity:.2}.intro .eyebrow{color:#c4b4ff;letter-spacing:.19em}.intro h1{font-size:clamp(34px,5vw,52px);letter-spacing:-.065em;line-height:1.02}.intro p{display:block;color:#adb2c4;font-size:12px;max-width:520px}
+.hero-metrics{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}.hero-metric{min-width:100px;padding:9px 12px;border:1px solid #45445d;background:#101522;border-radius:10px}.hero-metric span{display:block;font-size:8px;letter-spacing:.12em;color:#9da3b6;font-weight:900}.hero-metric b{display:block;font-size:19px;color:#d5cbff;margin-top:2px}
+.slip{grid-area:slip;background:linear-gradient(155deg,#191c2c,#111521);border:1px solid #3a3c55;border-radius:17px;padding:17px;box-shadow:0 18px 45px #0006}
+.slip:before{display:none}.sliphead strong,.sectionhead strong{font-size:11px;letter-spacing:.13em}.tag{background:#26213b;border:1px solid #594d7a;color:#d3c5ff;border-radius:7px}
+.empty{background:#101522;border:1px dashed #45445d;border-radius:13px;color:#a5aabe}.empty .symbol{color:#c0adff}
+.pick{background:#171d2c;border:1px solid #3a455f;border-radius:12px}.check{background:linear-gradient(135deg,#d0c4ff,#8ca8ff);color:#121426}.pickline{color:#c1c5d7}.pickprice b{color:#c5b6ff}
+.payout{border-color:#373b53}.returnbox{background:#101522;border:1px solid #30374c}.returnbox.primary{background:#1b1b31;border-color:#5a4f83}.returnbox.primary b{color:#c7b8ff}
+.build{background:linear-gradient(110deg,#c3b2ff,#8fa9ff);color:#101322;border-radius:10px;letter-spacing:.08em;font-size:11px}.build:disabled{opacity:.5}
+#twoLegs,#threeLegs,#fourLegs{background:#171c2a!important;color:#c6cada!important;border:1px solid #3c435a!important}
+.games{grid-area:games;margin:0;background:transparent;border:0;padding:0;box-shadow:none}
+.games>.sectionhead{padding:12px 14px;margin:0 0 8px;background:#141a28;border:1px solid #30394f;border-radius:11px}
+.game{background:linear-gradient(110deg,#171e2e,#111724);border:1px solid #30394e;border-radius:11px;padding:13px 14px;margin-top:7px}
+.teams{color:#f0f1f7}.gameinfo{color:#a2a9bd}.score{color:#c4b4ff}
+.market-help{background:#131a29!important;border-color:#303d55!important;color:#aeb8ca!important;border-radius:11px!important}
+.market-help b[style]{color:#d1c4ff!important}
+#statsPage,#injuriesPage{background:linear-gradient(150deg,#151a29,#101521);border:1px solid #333b52;border-radius:16px;box-shadow:0 20px 50px #0005}
+#playerSearch,#propLine,#propStat,.injury-tools input{background:#0d1220!important;border:1px solid #39425b!important;border-radius:9px!important;color:#f5f5fa!important}
+#playerFind,#analyzeProp{background:linear-gradient(110deg,#c3b2ff,#8fa9ff)!important;color:#111322!important;border-radius:9px!important}
+#playerResults [data-player],.player-result{background:#171e2d!important;border:1px solid #35415a!important;border-radius:11px!important}
+#playerStats>div,.injury{background:#171e2d!important;border-color:#35415a!important;border-radius:12px!important}
+.injury-note,.fine{color:#9099af}.foot{color:#727b91;letter-spacing:.1em}
+@media(max-width:760px){.app{width:calc(100% - 22px);padding-top:13px}#dashboardPage{display:flex;flex-direction:column;gap:12px}#dashboardPage>.intro,#dashboardPage>.slip,#dashboardPage>.games{width:100%}.intro{padding:20px 17px;margin:0}.intro h1{font-size:39px}.intro p{font-size:11px}.games{margin-top:0!important}.page-nav{margin-bottom:15px}.hero-metrics{gap:6px}.hero-metric{min-width:0;flex:1;padding:8px}.hero-metric b{font-size:17px}}
+
 </style>
 </head>
 <body><main class="app">
