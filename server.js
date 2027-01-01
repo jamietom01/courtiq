@@ -207,15 +207,45 @@ function analyzePropRows(rows,{stat,line}){
   };
   return {sample:values.length,windows:{last5:makeWindow(values.slice(0,5)),last10:makeWindow(values.slice(0,10)),last20:makeWindow(values.slice(0,20)),season:makeWindow(values)}};
 }
+// Keep the public live scoreboards warm server-side, even when no browser is open.
+const sportsFeedWarmer={enabled:true,lastRunAt:null,lastSuccessAt:null,lastError:null,nbaGames:0,nflGames:0,liveSummaries:0};
+async function warmSportsFeeds(){
+  if(sportsFeedWarmer.running)return;
+  sportsFeedWarmer.running=true;sportsFeedWarmer.lastRunAt=new Date().toISOString();
+  try{
+    const date=new Date().toISOString().slice(0,10),compact=date.replace(/-/g,'');
+    const paths=['/apis/site/v2/sports/basketball/nba/scoreboard?dates='+compact,'/apis/site/v2/sports/football/nfl/scoreboard?dates='+compact];
+    const results=await Promise.allSettled(paths.map(path=>espnSiteGet(path)));
+    const active=[];
+    for(let i=0;i<results.length;i++){
+      const result=results[i];if(result.status!=='fulfilled')continue;
+      const events=result.value.events||[];
+      if(i===0)sportsFeedWarmer.nbaGames=events.length;else sportsFeedWarmer.nflGames=events.length;
+      for(const event of events){
+        const state=event.status?.type?.state;
+        if(state==='in')active.push({league:i===0?'basketball/nba':'football/nfl',id:event.id});
+      }
+    }
+    const summaries=await Promise.allSettled(active.slice(0,12).map(item=>espnSiteGet('/apis/site/v2/sports/'+item.league+'/summary?event='+encodeURIComponent(item.id))));
+    sportsFeedWarmer.liveSummaries=summaries.filter(x=>x.status==='fulfilled').length;
+    const failures=results.filter(x=>x.status==='rejected');
+    sportsFeedWarmer.lastError=failures.length?failures.map(x=>x.reason?.message||'scoreboard failed').join('; '):null;
+    if(!failures.length)sportsFeedWarmer.lastSuccessAt=new Date().toISOString();
+  }catch(error){sportsFeedWarmer.lastError=error.message||'feed warm failed';}
+  finally{sportsFeedWarmer.running=false;}
+}
+warmSportsFeeds().catch(()=>{});
+const sportsFeedWarmTimer=setInterval(()=>warmSportsFeeds().catch(()=>{}),30000);
+if(typeof sportsFeedWarmTimer.unref==='function')sportsFeedWarmTimer.unref();
 http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   // Operational endpoints expose process health separately from third-party feed health.
   if(url.pathname==='/api/health'){
-    return send(res,200,{status:'ok',service:'COURTIQ',version:'2.1.0',timestamp:new Date().toISOString(),uptimeSeconds:Math.floor(process.uptime()),checks:{http:true,databaseConfigured:predictionStore.configured},providers:{espn:{configured:true,type:'public_unofficial_feed'},balldontlie:{configured:Boolean(process.env.BALLDONTLIE_API_KEY),type:'api_key_provider'},predictionDatabase:{configured:predictionStore.configured,type:'postgresql'}},cache:{espnEntries:espnCache.size,ballDontLieEntries:providerCache.size,ballDontLieDeniedEntries:providerDeniedCache.size,ballDontLieInFlight:providerPending.size}});
+    return send(res,200,{status:'ok',service:'COURTIQ',version:'2.1.0',timestamp:new Date().toISOString(),uptimeSeconds:Math.floor(process.uptime()),checks:{http:true,databaseConfigured:predictionStore.configured},providers:{espn:{configured:true,type:'public_unofficial_feed'},balldontlie:{configured:Boolean(process.env.BALLDONTLIE_API_KEY),type:'api_key_provider'},predictionDatabase:{configured:predictionStore.configured,type:'postgresql'}},liveFeedWarmer:{...sportsFeedWarmer},cache:{espnEntries:espnCache.size,ballDontLieEntries:providerCache.size,ballDontLieDeniedEntries:providerDeniedCache.size,ballDontLieInFlight:providerPending.size}});
   }
   if(url.pathname==='/api/status'){
     const now=Date.now();
-    return send(res,200,{service:'COURTIQ',version:'2.1.0',timestamp:new Date(now).toISOString(),uptimeSeconds:Math.floor(process.uptime()),dataSources:[{name:'ESPN',status:'configured',reliability:'unofficial public feed',cacheEntries:espnCache.size},{name:'BALLDONTLIE',status:process.env.BALLDONTLIE_API_KEY?'configured':'not_configured',reliability:'subscription and endpoint access vary',cacheEntries:providerCache.size},{name:'The Odds API',status:process.env.THE_ODDS_API_KEY?'configured':'not_configured',reliability:'third-party bookmaker odds; coverage varies',cacheEntries:oddsProviderCache.size},{name:'PropLine backup',status:process.env.PROPLINE_API_KEY?'configured':'not_configured',reliability:'free-tier player props; verify feed coverage and freshness',cacheEntries:oddsProviderCache.size}],capabilities:{scoreboard:true,playerSearch:true,playerGameLogs:true,propHistoricalSplits:true,injuryFeed:true,liveSportsbookOdds:Boolean(process.env.THE_ODDS_API_KEY||process.env.PROPLINE_API_KEY),livePlayerPropMarkets:Boolean(process.env.THE_ODDS_API_KEY||process.env.PROPLINE_API_KEY),calibratedPropProbabilities:false,parlayRiskCalculator:true,historicalPlayerLogParlays:true,persistentPredictionDatabase:predictionStore.configured}});
+    return send(res,200,{service:'COURTIQ',version:'2.1.0',timestamp:new Date(now).toISOString(),uptimeSeconds:Math.floor(process.uptime()),dataSources:[{name:'ESPN',status:'configured',reliability:'unofficial public feed',cacheEntries:espnCache.size,backgroundRefresh:sportsFeedWarmer},{name:'BALLDONTLIE',status:process.env.BALLDONTLIE_API_KEY?'configured':'not_configured',reliability:'subscription and endpoint access vary',cacheEntries:providerCache.size},{name:'The Odds API',status:process.env.THE_ODDS_API_KEY?'configured':'not_configured',reliability:'third-party bookmaker odds; coverage varies',cacheEntries:oddsProviderCache.size},{name:'PropLine backup',status:process.env.PROPLINE_API_KEY?'configured':'not_configured',reliability:'free-tier player props; verify feed coverage and freshness',cacheEntries:oddsProviderCache.size}],capabilities:{scoreboard:true,playerSearch:true,playerGameLogs:true,propHistoricalSplits:true,injuryFeed:true,liveSportsbookOdds:Boolean(process.env.THE_ODDS_API_KEY||process.env.PROPLINE_API_KEY),livePlayerPropMarkets:Boolean(process.env.THE_ODDS_API_KEY||process.env.PROPLINE_API_KEY),calibratedPropProbabilities:false,parlayRiskCalculator:true,historicalPlayerLogParlays:true,persistentPredictionDatabase:predictionStore.configured}});
   }
   if(url.pathname==='/api/espn/players'){
     const query=(url.searchParams.get('search')||'').trim().slice(0,80);
