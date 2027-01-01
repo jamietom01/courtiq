@@ -923,6 +923,55 @@ http.createServer(async(req,res)=>{
     if(!p||!p.id)return send(res,404,{error:'player_not_found'});
     return send(res,200,{data:{id:p.id,first_name:p.first_name,last_name:p.last_name,position:p.position,height:p.height,weight:p.weight,jersey_number:p.jersey_number,college:p.college,country:p.country,draft_year:p.draft_year,draft_round:p.draft_round,draft_number:p.draft_number,team:p.team?{id:p.team.id,abbreviation:p.team.abbreviation,full_name:p.team.full_name,city:p.team.city,conference:p.team.conference,division:p.team.division}:null}});
   }
+  if(url.pathname==='/api/nfl/players'){
+    const query=(url.searchParams.get('search')||'').trim().slice(0,80);
+    if(query.length<2)return send(res,400,{error:'search_too_short',message:'Enter at least two characters.'});
+    if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'NFL player search requires BALLDONTLIE_API_KEY in the server environment.'});
+    const result=await bdl('/nfl/v1/players?search='+encodeURIComponent(query)+'&per_page=25');
+    if(result.error)return send(res,result.status||502,result);
+    const data=(result.data||[]).map(p=>({id:p.id,first_name:p.first_name||'',last_name:p.last_name||'',display_name:p.full_name||[p.first_name,p.last_name].filter(Boolean).join(' '),position:p.position||p.position_abbreviation||null,team:p.team?{abbreviation:p.team.abbreviation||null,name:p.team.full_name||p.team.name||null}:null}));
+    return send(res,200,{data,meta:{provider:'BALLDONTLIE NFL',count:data.length,cache_ttl_seconds:180}});
+  }
+  if(url.pathname.startsWith('/api/nfl/players/')&&url.pathname.endsWith('/profile')){
+    const id=url.pathname.split('/')[4];
+    if(!/^\\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
+    if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'NFL player statistics require BALLDONTLIE_API_KEY in the server environment.'});
+    const year=Number(url.searchParams.get('season')||((new Date().getUTCMonth()>=8)?new Date().getUTCFullYear():new Date().getUTCFullYear()-1));
+    if(!Number.isInteger(year)||year<2000||year>new Date().getUTCFullYear())return send(res,400,{error:'invalid_season'});
+    const [playerResult,statsResult]=await Promise.all([
+      bdl('/nfl/v1/players/'+encodeURIComponent(id)),
+      bdl('/nfl/v1/stats?player_ids[]='+encodeURIComponent(id)+'&seasons[]='+encodeURIComponent(year)+'&per_page=100')
+    ]);
+    if(playerResult.error)return send(res,playerResult.status||502,playerResult);
+    if(statsResult.error)return send(res,statsResult.status||502,statsResult);
+    const p=playerResult.data||playerResult;
+    const games=(statsResult.data||[]).map(row=>{
+      const out={week:row.week??row.game?.week??null,opponent:row.opponent?.abbreviation||row.team?.abbreviation||null};
+      const fields=['passing_yards','passing_tds','passing_interceptions','interceptions','rushing_yards','rushing_tds','rushing_attempts','receptions','receiving_yards','receiving_tds','targets','tackles','solo_tackles','sacks','forced_fumbles','fumbles_lost'];
+      for(const key of fields)if(row[key]!==undefined&&row[key]!==null)out[key]=row[key];
+      if(row.game?.date)out.date=row.game.date;
+      return out;
+    });
+    const keys=['passing_yards','passing_tds','passing_interceptions','rushing_yards','rushing_tds','rushing_attempts','receptions','receiving_yards','receiving_tds','targets','tackles','solo_tackles','sacks','forced_fumbles'];
+    const averages={};
+    for(const key of keys){const values=games.map(g=>Number(g[key])).filter(Number.isFinite);if(values.length)averages[key]=Number((values.reduce((a,b)=>a+b,0)/values.length).toFixed(2));}
+    return send(res,200,{player:{id:p.id,name:p.full_name||[p.first_name,p.last_name].filter(Boolean).join(' '),position:p.position||p.position_abbreviation||null,team:p.team?.abbreviation||p.team?.full_name||null},season:year,games,averages,source:'BALLDONTLIE NFL player stats',cache_ttl_seconds:300,meta:{games_returned:games.length}});
+  }
+  if(url.pathname.startsWith('/api/nba/players/')&&url.pathname.endsWith('/profile')){
+    const id=url.pathname.split('/')[4];
+    if(!/^\\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
+    const year=new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1;
+    const season=url.searchParams.get('season')||year+'-'+String(year+1).slice(-2);
+    if(!/^\\d{4}-\\d{2}$/.test(season))return send(res,400,{error:'invalid_season'});
+    try{
+      const payload=await nbaStatsGet('playergamelog?PlayerID='+encodeURIComponent(id)+'&Season='+encodeURIComponent(season)+'&SeasonType=Regular%20Season');
+      const set=nbaResultSet(payload),headers=set?.headers||[],raw=set?.rowSet||[];
+      const games=raw.map(row=>Object.fromEntries(headers.map((key,index)=>[key,row[index]]))).map(row=>({date:row.GAME_DATE||null,opponent:String(row.MATCHUP||''),pts:Number(row.PTS)||0,reb:Number(row.REB)||0,ast:Number(row.AST)||0,stl:Number(row.STL)||0,blk:Number(row.BLK)||0,fg3m:Number(row.FG3M)||0,min:row.MIN??null})).filter(row=>row.date);
+      const fields=['pts','reb','ast','stl','blk','fg3m'];
+      const averages={};for(const key of fields){averages[key]=games.length?Number((games.reduce((sum,g)=>sum+g[key],0)/games.length).toFixed(2)):null;}
+      return send(res,200,{player:{id,name:'NBA player '+id,position:null,team:null},season,games,averages,source:'NBA Stats public game log',cache_ttl_seconds:120,meta:{games_returned:games.length,unofficial:true}});
+    }catch(error){return send(res,error.status||502,{error:'nba_stats_unavailable',message:error.message||'NBA player statistics unavailable.'});}
+  }
   if(url.pathname.startsWith('/api/sports/')){
     const sport=url.pathname.split('/')[3];
     const configs={
@@ -1039,6 +1088,6 @@ http.createServer(async(req,res)=>{
     });
   }
   if(url.pathname.startsWith('/api/')) return send(res,404,{error:'not_found'});
-  const file=path.join(__dirname,'index.html');
+  const file=path.join(__dirname,url.pathname==='/player-lab'?'player-lab.html':'index.html');
   fs.readFile(file,(err,data)=>{if(err){res.writeHead(500);return res.end('COURTIQ failed to load');}res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(data);});
 }).listen(PORT,'0.0.0.0',()=>console.log('COURTIQ listening on '+PORT));
