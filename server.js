@@ -399,6 +399,56 @@ http.createServer(async(req,res)=>{
       return send(res,200,{data:analysis,meta:{provider:'NBA Stats',source:'NBA.com playergamelog',player_id:id,season,stat,line,count:data.length,unofficial:true,fetched_at:nbaStatsCache.get('https://stats.nba.com/stats/playergamelog?PlayerID='+encodeURIComponent(id)+'&Season='+encodeURIComponent(season)+'&SeasonType=Regular%20Season')?.fetchedAt||null,cache_ttl_seconds:120}});
     }catch(error){return send(res,error.status||502,{error:'nba_stats_unavailable',message:error.message||'NBA player prop history is temporarily unavailable.'});}
   }
+  if(url.pathname==='/api/espn/nfl/games'){
+    const startDate=url.searchParams.get('start_date')||new Date().toISOString().slice(0,10);
+    const endDate=url.searchParams.get('end_date')||startDate;
+    const validDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
+    if(!validDate(startDate)||!validDate(endDate)||endDate<startDate)return send(res,400,{error:'invalid_date_range'});
+    const span=(Date.parse(endDate+'T00:00:00Z')-Date.parse(startDate+'T00:00:00Z'))/86400000;
+    if(span>6)return send(res,400,{error:'date_range_too_large'});
+    try{
+      const events=[];
+      for(let day=0;day<=span;day++){
+        const date=new Date(Date.parse(startDate+'T00:00:00Z')+day*86400000).toISOString().slice(0,10);
+        const compact=date.replace(/-/g,'');
+        const payload=await espnSiteGet('/apis/site/v2/sports/football/nfl/scoreboard?dates='+compact);
+        for(const event of (payload.events||[])){
+          const competition=event.competitions?.[0]||{},competitors=competition.competitors||[];
+          const home=competitors.find(x=>x.homeAway==='home')||{},away=competitors.find(x=>x.homeAway==='away')||{};
+          const teamName=x=>x.team?.displayName||x.team?.shortDisplayName||x.team?.name||null;
+          const score=x=>x.score===undefined||x.score===null?null:Number.isFinite(Number(x.score))?Number(x.score):x.score;
+          const status=event.status||{},type=status.type||{};
+          events.push({id:String(event.id),date:event.date||date,datetime:event.date||null,home_team:teamName(home),visitor_team:teamName(away),home_score:score(home),visitor_score:score(away),home_team_id:home.team?.id||null,visitor_team_id:away.team?.id||null,status:type.shortDetail||type.description||'Scheduled',status_state:type.state||null,state:type.state||null,period:status.period||null,time:status.displayClock||null,venue:competition.venue?.fullName||null,postponed:String(type.name||'').toLowerCase().includes('postponed'),league:'NFL',sport:'football',provider:'ESPN'});
+        }
+      }
+      return send(res,200,{data:events,meta:{provider:'ESPN',source:'ESPN public NFL scoreboard',fetched_at:new Date().toISOString(),cache_ttl_seconds:30,start_date:startDate,end_date:endDate,totalReturned:events.length,unofficial:true}});
+    }catch(error){return send(res,error.status||502,{error:'nfl_scoreboard_unavailable',message:error.message||'ESPN NFL scoreboard unavailable.'});}
+  }
+  if(url.pathname.startsWith('/api/espn/')&&url.pathname.endsWith('/summary')){
+    const parts=url.pathname.split('/');
+    const league=parts[3],eventId=parts[5];
+    const sportPath=league==='nba'?'basketball/nba':league==='nfl'?'football/nfl':null;
+    if(!sportPath)return send(res,404,{error:'unsupported_league'});
+    if(!/^\d+$/.test(eventId||''))return send(res,400,{error:'invalid_event_id'});
+    try{
+      const payload=await espnSiteGet('/apis/site/v2/sports/'+sportPath+'/summary?event='+encodeURIComponent(eventId));
+      const competition=payload.header?.competitions?.[0]||payload.boxscore?.teams||{};
+      const players=[];
+      for(const teamGroup of (payload.boxscore?.players||[])){
+        const team=teamGroup.team||{};
+        for(const category of (teamGroup.statistics||[])){
+          const labels=category.labels||[];
+          for(const athlete of (category.athletes||[])){
+            const stats=athlete.stats||[];
+            const values=Object.fromEntries(labels.map((label,index)=>[String(label).toLowerCase().replace(/[^a-z0-9]+/g,'_'),stats[index]??null]));
+            players.push({player:{id:athlete.athlete?.id||null,name:athlete.athlete?.displayName||athlete.athlete?.fullName||null,position:athlete.athlete?.position?.abbreviation||null},team:{id:team.id||null,name:team.displayName||team.name||null,abbreviation:team.abbreviation||null},category:category.name||category.displayName||null,...values});
+          }
+        }
+      }
+      const header=payload.header||{},comp=header.competitions?.[0]||{};
+      return send(res,200,{data:players,game:{id:eventId,status:comp.status?.type?.shortDetail||comp.status?.type?.description||null,period:comp.status?.period||null,clock:comp.status?.displayClock||null,competitors:(comp.competitors||[]).map(x=>({team:x.team?.displayName||null,score:x.score??null,homeAway:x.homeAway||null}))},meta:{provider:'ESPN',source:'ESPN event summary box score',fetched_at:new Date().toISOString(),count:players.length,unofficial:true,note:players.length?'Provider returned box-score player rows.':'No player box-score rows returned; game may not have started or provider has not published stats.'}});
+    }catch(error){return send(res,error.status||502,{error:'live_boxscore_unavailable',message:error.message||'Live box score unavailable.'});}
+  }
   if(url.pathname==='/api/espn/games'){
     const startDate=url.searchParams.get('start_date')||new Date().toISOString().slice(0,10);
     const endDate=url.searchParams.get('end_date')||startDate;
