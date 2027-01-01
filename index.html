@@ -151,6 +151,65 @@ button:focus-visible,input:focus-visible{outline:2px solid #caff63;outline-offse
 .market-prices em{font-size:8px;color:#75887d;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .market-foot{display:flex;justify-content:space-between;gap:8px;margin-top:8px;color:#778a7e;font-size:7px;letter-spacing:.08em}
 
+
+/* COURTIQ visual rebuild — courtside broadcast / clean pick slip */
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700;800;900&display=swap');
+:root{--bg:#080b0c;--card:#111817;--card2:#17211d;--line:#2a3932;--text:#f6f8f3;--muted:#93a097;--green:#d4ff63;--green2:#1b2a18;--red:#ff7777;--gold:#f4c76c}
+body{font-family:'DM Sans',sans-serif;background:radial-gradient(ellipse at 78% 0%,#263b2a 0,transparent 32%),radial-gradient(ellipse at 0% 45%,#142423 0,transparent 28%),#080b0c;letter-spacing:-.025em}
+.app{width:min(100% - 34px,1180px);padding:22px 0 56px}
+.top{margin-bottom:22px}.logo{font-family:'Barlow Condensed',sans-serif;font-size:32px;letter-spacing:.12em;line-height:1}.live{font-size:9px;border-radius:7px;padding:8px 11px;letter-spacing:.12em}
+.page-nav{max-width:560px;margin:0 0 22px;background:#0e1512;border-color:#2a3b31;border-radius:12px;padding:4px;box-shadow:0 10px 30px #0006}
+.page-tab{font-family:'DM Sans',sans-serif;font-size:9px;letter-spacing:.15em;padding:13px 8px}.page-tab.active{background:var(--green);color:#0c1209;box-shadow:none}
+.app>a[href="/player-lab"]{max-width:560px!important;margin:-10px 0 18px!important;background:#111b16!important;border:1px solid #435c37!important;border-radius:9px!important;color:#d4ff63!important;letter-spacing:.12em!important}
+#dashboardPage{grid-template-columns:minmax(0,1.02fr) minmax(360px,.98fr);gap:0 18px}
+.intro{min-height:220px;margin-bottom:17px;padding:28px 28px 24px;border-radius:18px;border:1px solid #34463a;background:linear-gradient(110deg,#1c2c20 0%,#121d19 53%,#0c1717 100%);box-shadow:0 24px 55px #0007}
+.intro:after{width:290px;height:290px;right:5%;top:-155px;border-color:#d4ff632c;box-shadow:0 0 0 22px #d4ff6308,0 0 0 46px #d4ff6305}
+.intro:before{right:12%;top:25px;width:145px;height:160px;opacity:.16}
+.intro .eyebrow{font-size:9px;letter-spacing:.25em}
+.intro h1{font-family:'Barlow Condensed',sans-serif;font-size:clamp(52px,7vw,82px);font-weight:800;letter-spacing:-.035em;line-height:.86;margin:13px 0 0;text-transform:uppercase;max-width:680px}
+.hero-metrics{max-width:540px;margin-top:25px;gap:7px}
+.hero-metric{padding:10px 12px;background:#09120dc9;border:1px solid #536d3a55;border-radius:9px}
+.hero-metric span{font-size:7px;letter-spacing:.16em}.hero-metric b{font-family:'Barlow Condensed',sans-serif;font-size:30px}
+.slip{padding:20px;border-radius:17px;border:1px solid #42553b;background:linear-gradient(155deg,#19251d,#101715 65%,#0c1313);box-shadow:0 20px 55px #0008}
+.sliphead{margin-bottom:14px}.sliphead strong,.sectionhead strong{font-family:'Barlow Condensed',sans-serif;font-size:17px;letter-spacing:.13em}
+.tag{border-radius:5px;background:#1d2a18;border-color:#506b37;color:#d4ff63;font-size:8px;letter-spacing:.12em}
+.empty{border-radius:12px;background:#0d1512;border:1px dashed #40543a;padding:24px 16px}.empty .symbol{font-size:32px}
+.pick{padding:14px 12px;border-radius:12px;background:linear-gradient(100deg,#0c1411,#18231b);border-color:#354839;gap:11px}
+.check{width:31px;height:31px;border-radius:8px;font-size:15px}
+.picktitle{font-family:'DM Sans',sans-serif;font-size:14px;font-weight:800}
+.pickline{font-size:11px;color:#d9edc7;margin-top:5px}
+.pickprice b{font-family:'Barlow Condensed',sans-serif;font-size:27px;line-height:1}
+.pickprice small{font-size:8px;letter-spacing:.1em}
+.bookline{font-size:8px;letter-spacing:.04em;margin:8px 3px 0}
+.payout{margin-top:16px;padding-top:15px}.payouthead strong{font-family:'Barlow Condensed',sans-serif;font-size:15px;letter-spacing:.13em}
+.stakebox input{border-radius:7px;border-color:#4b5d42;background:#0a110d;font-weight:800}
+.returnbox{border:1px solid #2d4035;border-radius:10px;padding:14px}.returnbox span{font-size:9px;letter-spacing:.1em;text-transform:uppercase}.returnbox b{font-family:'Barlow Condensed',sans-serif;font-size:32px}
+.returnbox.primary{border-color:#536c3b;background:linear-gradient(130deg,#1a2a1b,#0b1510)}
+.build{font-family:'DM Sans',sans-serif;font-size:10px;font-weight:900;letter-spacing:.15em;border-radius:9px;padding:15px}
+#build{font-size:12px;background:linear-gradient(100deg,#d8ff7a,#b7ed4d);box-shadow:0 8px 25px #caff6322}
+.games{padding:17px;border-radius:17px;background:linear-gradient(155deg,#121c19,#0b1212);border:1px solid #2d4037;box-shadow:0 18px 48px #0006}
+.games .sectionhead{margin-bottom:13px}.games .sectionhead span{font-size:8px;letter-spacing:.06em}
+.game-date-nav{gap:4px;margin-bottom:12px}.game-date{padding:9px 2px;border-radius:7px;background:#0c1511;border-color:#2a3e32}.game-date small{font-size:7px;letter-spacing:.12em}.game-date b{font-family:'Barlow Condensed',sans-serif;font-size:14px}.game-date.active{background:var(--green);border-color:var(--green)}
+#gamesList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.match-card{min-height:158px;margin:0!important;padding:13px!important;border-radius:12px!important;background:linear-gradient(145deg,#17231c,#0c1413)!important;border-color:#2b4033!important;box-shadow:none!important}
+.match-card:after{right:-42px;bottom:-62px;width:130px;height:130px;border-color:#d4ff6312;box-shadow:0 0 0 15px #d4ff6305}
+.match-status{font-size:8px!important;margin-bottom:9px!important;letter-spacing:.1em}
+.match-status b{font-size:8px!important;color:#d4ff63!important}
+.match-team{gap:7px}.team-logo,.team-mark{width:27px;height:27px}.match-team b{font-size:10px;max-width:115px}
+.match-score{font-family:'Barlow Condensed',sans-serif;font-size:26px!important;line-height:1}
+.score-rail{margin-top:10px!important;height:3px!important}
+.match-vs{font-size:7px!important;margin-top:8px}
+.market-block{margin-top:15px;padding-top:13px}
+.market-card{border-radius:11px;background:linear-gradient(120deg,#17231c,#0c1412);border-color:#2b4033;padding:12px}
+.market-top b{font-size:10px}.market-prices>div{border-radius:8px;background:#0a130f;border-color:#2b3e31;padding:9px}.market-prices strong{font-family:'Barlow Condensed',sans-serif;font-size:28px;color:#d4ff63}.market-prices small{font-size:8px}.market-foot{font-size:7px}
+#statsPage,#injuriesPage{border-radius:17px;border-color:#2d4037;background:linear-gradient(150deg,#121c19,#0b1212);padding:20px}
+#playerSearch,#propLine,#propStat,.injury-tools input{font-family:'DM Sans',sans-serif}
+#playerStats .trend-panel{border-radius:12px}
+.injury-card{min-height:58px;border-radius:10px!important}
+.foot{font-size:8px;letter-spacing:.2em;color:#65766a}
+@media(max-width:760px){.app{width:min(100% - 24px,560px);padding-top:14px}#dashboardPage{display:flex;flex-direction:column;gap:0}.intro{min-height:0;padding:23px 18px 20px;border-radius:15px}.intro h1{font-size:58px}.hero-metrics{margin-top:19px}.hero-metric b{font-size:25px}.slip,.games{border-radius:14px;padding:14px}.games{margin-top:12px!important}#gamesList{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.match-card{min-height:146px;padding:10px!important}.match-team b{font-size:9px;max-width:92px}.match-score{font-size:23px!important}.page-nav{margin-bottom:15px}#statsPage,#injuriesPage{padding:13px}}
+@media(max-width:390px){#gamesList{grid-template-columns:1fr}.match-card{min-height:130px}.intro h1{font-size:51px}.hero-metric{padding:8px 6px}.hero-metric b{font-size:22px}}
+
 </style>
 </head>
 <body><main class="app">
