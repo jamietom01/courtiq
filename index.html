@@ -305,6 +305,48 @@ a[href="/player-lab"]:hover{border-color:#8fc8ff!important;background:#172944!im
 .market-return{margin-top:3px;color:#b6c7dd;font-size:8px;font-weight:700;letter-spacing:.01em}
 .market-foot{color:#8ea3bd!important}
 .market-help{border-color:#2b4261!important;background:linear-gradient(110deg,#111d31,#0c1525)!important;color:#b8c8dc!important}
+
+/* COURTIQ FINAL UI SYSTEM — January 2027 */
+:root{--bg:#080d18;--card:#111c2d;--card2:#17263c;--line:#2c4262;--text:#f4f7ff;--muted:#98a9c3;--green:#8fc8ff;--green2:#142b48;--red:#ff7d8b;--gold:#f2c477}
+html{background:#080d18}body{min-height:100vh;background:radial-gradient(ellipse at 12% -8%,#1b3d65 0,transparent 34%),radial-gradient(ellipse at 92% 18%,#26305b 0,transparent 27%),linear-gradient(160deg,#080d18,#0a1020 58%,#080d18)!important;color:#f4f7ff!important;font-family:"Avenir Next",ui-sans-serif,system-ui,sans-serif!important}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.17;background:linear-gradient(90deg,transparent 49.8%,#9bcaff0b 50%,transparent 50.2%),linear-gradient(0deg,transparent 49.8%,#9bcaff0b 50%,transparent 50.2%);background-size:56px 56px}
+.app{width:min(100% - 36px,1240px)!important;padding:24px 0 60px!important}
+.top{margin-bottom:22px!important}.logo{font-size:26px!important;letter-spacing:.18em!important}.logo em{color:#91caff!important}
+.live{background:#10243b!important;border:1px solid #31577f!important;color:#a8d3ff!important;letter-spacing:.12em!important}
+.live i{background:#78e2b3!important;box-shadow:0 0 10px #78e2b3!important}
+.page-nav{max-width:620px!important;display:flex!important;gap:6px!important;padding:5px!important;background:#0d1728eF!important;border:1px solid #2b4162!important;border-radius:15px!important;box-shadow:0 12px 34px #0007!important}
+.page-tab{flex:1!important;border-radius:10px!important;color:#9fb1cd!important;padding:13px 12px!important;letter-spacing:.12em!important}.page-tab.active{background:linear-gradient(120deg,#b4dcff,#7798ff)!important;color:#0a1730!important}
+.app>a[href="/player-lab"]{margin:0 0 18px!important;display:inline-flex!important;align-items:center;justify-content:center;width:auto!important;padding:11px 16px!important;border:1px solid #355b83!important;border-radius:11px!important;background:#10213a!important;color:#b5d9ff!important;letter-spacing:.1em!important}
+.intro{min-height:260px!important;padding:32px!important;border:1px solid #3b5780!important;border-radius:25px!important;background:linear-gradient(112deg,#1b3557 0%,#14243f 58%,#252449 100%)!important;box-shadow:0 26px 75px #0008!important}
+.intro:after{border-color:#a9d4ff35!important;box-shadow:0 0 0 20px #a9d4ff0a,0 0 0 42px #a9d4ff07,0 0 70px #78aaff20!important}
+.intro:before{opacity:.13!important;background:repeating-linear-gradient(90deg,transparent 0 23px,#9bcaff 24px 25px,transparent 26px 48px)!important}
+.intro .eyebrow{color:#a8d3ff!important}.intro h1{font-size:clamp(48px,6vw,78px)!important;line-height:.93!important;max-width:750px!important}.hero-metric{background:#0b1930a8!important;border-color:#a9cfff32!important}.hero-metric span{color:#9db5d6!important}.hero-metric b{color:#f4f8ff!important}
+#dashboardPage{grid-template-columns:minmax(0,1.02fr) minmax(360px,.98fr)!important;gap:18px!important}
+#dashboardPage>.intro{grid-area:intro!important;margin:0 0 2px!important}
+#dashboardPage>.slip,#dashboardPage>.games{border:1px solid #2e4669!important;border-radius:22px!important;background:linear-gradient(145deg,#14223a,#0c1526)!important;box-shadow:0 18px 55px #0007!important}
+#dashboardPage>.slip{padding:21px!important}#dashboardPage>.games{padding:19px!important}
+.slip:before{border-color:#a9d4ff18!important;box-shadow:0 0 0 18px #a9d4ff07,0 0 0 38px #a9d4ff05!important}
+.sliphead strong,.sectionhead strong{color:#edf4ff!important;letter-spacing:.15em!important}
+.tag{background:#152b49!important;border-color:#365b87!important;color:#b5d9ff!important}
+.empty{background:linear-gradient(145deg,#101d32,#0b1424)!important;border-color:#3a5275!important;color:#aebdd3!important}
+.empty .symbol{color:#a9d4ff!important}
+.pick,.game,.injury,.market-card{background:linear-gradient(115deg,#172842,#101a2d)!important;border-color:#30496d!important}
+.pick:hover{border-color:#8fc8ff!important}.check{background:linear-gradient(145deg,#b9e0ff,#7e9cff)!important;color:#09172d!important}
+.pickline{color:#c5d8f2!important}.pickprice b,.score{color:#a9d3ff!important}.match{background:#0d1a2d!important;border:1px solid #2c4264!important}
+.returnbox{background:#0b1527!important;border:1px solid #2a4164!important}.returnbox.primary{background:linear-gradient(140deg,#1a3151,#0c1729)!important;border-color:#426b9b!important}.returnbox.primary b{color:#a9d3ff!important}
+.stakebox input,#playerSearch,#propLine,#propStat,#injurySearch{background:#0b1527!important;border-color:#385477!important;color:#f5f8ff!important}
+.build,#playerFind,#analyzeProp{background:linear-gradient(120deg,#b4dcff,#7898ff)!important;color:#09162e!important;border:0!important;border-radius:12px!important}
+#twoLegs,#threeLegs,#fourLegs{background:#122440!important;color:#c6dcf8!important;border:1px solid #35547b!important}
+#threeLegs{background:#24436b!important;border-color:#6a91c0!important;color:#fff!important}
+#statsPage,#injuriesPage{max-width:none!important;padding:22px!important;border:1px solid #2e4669!important;border-radius:22px!important;background:linear-gradient(145deg,#14223a,#0c1526)!important;box-shadow:0 18px 55px #0007!important}
+#playerResults [data-player],#playerResults .player{background:#172842!important;border-color:#30496d!important;color:#f1f6ff!important}
+#playerStats>div{background:linear-gradient(145deg,#172842,#101a2d)!important;border-color:#30496d!important}
+.injury-filter{background:#12213a!important;border-color:#30496d!important;color:#aebfda!important}.injury-filter.active{background:#294a75!important;color:#fff!important;border-color:#79a8dc!important}
+.market-help{background:#101e33!important;border-color:#2c4569!important;color:#b8c9e2!important}.market-help b{color:#eff6ff!important}
+.foot{color:#7085a5!important}
+@media(max-width:850px){.app{width:calc(100% - 24px)!important;padding-top:15px!important}#dashboardPage{display:flex!important;flex-direction:column!important;gap:13px!important}#dashboardPage>.intro,#dashboardPage>.slip,#dashboardPage>.games{width:100%!important}.intro{min-height:0!important;padding:25px 20px!important}.intro h1{font-size:clamp(45px,11vw,65px)!important}#dashboardPage>.slip,#dashboardPage>.games{padding:16px!important}#statsPage,#injuriesPage{padding:15px!important}.page-nav{max-width:none!important}}
+@media(max-width:430px){.app{width:calc(100% - 18px)!important}.top{margin-bottom:15px!important}.logo{font-size:22px!important}.page-tab{font-size:8px!important;padding:11px 4px!important}.intro{padding:22px 16px!important}.intro h1{font-size:43px!important}.hero-metric{padding:8px 9px!important;min-width:0!important;flex:1}.hero-metric span{font-size:7px!important}.hero-metric b{font-size:18px!important}.slip,.games{border-radius:17px!important}}
+
 </style>
 </head>
 <body><main class="app">
