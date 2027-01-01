@@ -247,6 +247,78 @@ http.createServer(async(req,res)=>{
     const now=Date.now();
     return send(res,200,{service:'COURTIQ',version:'2.1.0',timestamp:new Date(now).toISOString(),uptimeSeconds:Math.floor(process.uptime()),dataSources:[{name:'ESPN',status:'configured',reliability:'unofficial public feed',cacheEntries:espnCache.size,backgroundRefresh:sportsFeedWarmer},{name:'BALLDONTLIE',status:process.env.BALLDONTLIE_API_KEY?'configured':'not_configured',reliability:'subscription and endpoint access vary',cacheEntries:providerCache.size},{name:'The Odds API',status:process.env.THE_ODDS_API_KEY?'configured':'not_configured',reliability:'third-party bookmaker odds; coverage varies',cacheEntries:oddsProviderCache.size},{name:'PropLine backup',status:process.env.PROPLINE_API_KEY?'configured':'not_configured',reliability:'free-tier player props; verify feed coverage and freshness',cacheEntries:oddsProviderCache.size}],capabilities:{scoreboard:true,playerSearch:true,playerGameLogs:true,propHistoricalSplits:true,injuryFeed:true,liveSportsbookOdds:Boolean(process.env.THE_ODDS_API_KEY||process.env.PROPLINE_API_KEY),livePlayerPropMarkets:Boolean(process.env.THE_ODDS_API_KEY||process.env.PROPLINE_API_KEY),calibratedPropProbabilities:false,parlayRiskCalculator:true,historicalPlayerLogParlays:true,persistentPredictionDatabase:predictionStore.configured}});
   }
+  if(url.pathname==='/api/espn/nfl/players'){
+    const query=(url.searchParams.get('search')||'').trim().slice(0,80);
+    if(query.length<2)return send(res,400,{error:'search_too_short',message:'Enter at least two characters.'});
+    try{
+      let items=[];
+      try{
+        const searchData=await espnGet('/apis/search/v2?query='+encodeURIComponent(query)+'&sport=football&limit=20');
+        items=espnAthleteItems(searchData);
+      }catch(_){}
+      if(!items.length){
+        try{
+          const directory=await espnSiteGet('/apis/site/v2/sports/football/nfl/players?limit=1000');
+          const pools=[directory.athletes,directory.players,directory.items,directory.results].filter(Array.isArray);
+          items=pools.flat().filter(item=>item&&typeof item==='object'&&(item.id||item.uid)&&(item.displayName||item.fullName||item.name||item.firstName));
+          if(!items.length)items=espnAthleteItems(directory);
+        }catch(_){}
+      }
+      if(!items.length){
+        const lastName=query.split(/\s+/).slice(-1)[0];
+        const directory=await espnCoreGet('/v2/sports/football/leagues/nfl/athletes?limit=50&lastName='+encodeURIComponent(lastName)+'&active=true');
+        const refs=Array.isArray(directory.items)?directory.items:Array.isArray(directory.athletes)?directory.athletes:[];
+        items=(await Promise.all(refs.slice(0,30).map(async item=>{
+          if(!item||!item.$ref)return item;
+          try{const ref=new URL(item.$ref);if(ref.hostname!=='sports.core.api.espn.com')return null;return await espnCoreGet(ref.pathname+ref.search);}catch(_){return null;}
+        }))).filter(Boolean);
+      }
+      const seen=new Set();
+      const players=items.map(item=>{
+        const refMatch=item.$ref&&item.$ref.match(/athletes\/(\d+)/);
+        const numericId=String(item.id||'').match(/^\d+$/)||String(item.uid||'').match(/(?:^|~)a:(\d+)/)||refMatch||String(item.uid||'').match(/(\d+)$/);
+        const id=String(numericId?(numericId[1]||numericId[0]):'');
+        const name=item.displayName||item.fullName||item.name||item.description||[item.firstName,item.lastName].filter(Boolean).join(' ');
+        const position=item.position&&typeof item.position==='object'?(item.position.abbreviation||item.position.name):item.position||null;
+        const team=item.team||item.teamName||null;
+        return {id,first_name:item.firstName||name.split(' ').slice(0,-1).join(' '),last_name:item.lastName||name.split(' ').slice(-1)[0]||'',display_name:name,position,team:team&&typeof team==='object'?{abbreviation:team.abbreviation||team.shortDisplayName||null,full_name:team.displayName||team.name||null}:team?{abbreviation:String(team),full_name:String(team)}:null};
+      }).filter(p=>p.id&&p.display_name&&p.display_name.toLowerCase().includes(query.toLowerCase().split(/\s+/).slice(-1)[0])).filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true;}).slice(0,15);
+      if(!players.length)return send(res,502,{error:'espn_search_empty',message:'ESPN did not return a matching NFL player. Try the player’s full name.'});
+      return send(res,200,{data:players,meta:{provider:'ESPN',source:'ESPN public NFL athlete search',count:players.length,unofficial:true}});
+    }catch(error){console.error('[COURTIQ] ESPN NFL player search failed',{query,status:error.status||null,message:error.message||'unknown'});return send(res,error.status||502,{error:'espn_nfl_search_unavailable',message:error.message||'ESPN NFL player search is temporarily unavailable.'});}
+  }
+  if(url.pathname.startsWith('/api/espn/nfl/players/')&&url.pathname.endsWith('/games')){
+    const id=url.pathname.split('/')[5];
+    const now=new Date(),defaultSeason=now.getUTCMonth()>=8?now.getUTCFullYear():now.getUTCFullYear()-1;
+    const season=Number(url.searchParams.get('season')||defaultSeason);
+    if(!/^\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
+    if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear()+1)return send(res,400,{error:'invalid_season'});
+    try{
+      const payload=await espnGet('/apis/common/v3/sports/football/nfl/athletes/'+encodeURIComponent(id)+'/gamelog?season='+season);
+      const events=payload.events&&typeof payload.events==='object'?payload.events:{};
+      const categories=[...(Array.isArray(payload.categories)?payload.categories:[]),...(Array.isArray(payload.seasonTypes)?payload.seasonTypes.flatMap(type=>type.categories||[]):[])];
+      const byGame=new Map();
+      const number=value=>{if(value===null||value===undefined||value==='')return null;const m=String(value).match(/^-?\d+(?:\.\d+)?/);return m?Number(m[0]):null;};
+      for(const category of categories){
+        const kind=String(category.name||category.displayName||'').toLowerCase();
+        const labels=(category.labels||payload.labels||[]).map(x=>String(x).toUpperCase());
+        for(const item of category.events||[]){
+          const eventId=String(item.eventId||item.id||'');
+          const meta=events[eventId]||Object.values(events).find(e=>e&&String(e.id||e.eventId||e.uid||'').split('/').pop()===eventId)||item.event||{};
+          const values={};(Array.isArray(item.stats)?item.stats:[]).forEach((v,i)=>values[labels[i]]=v);
+          const row=byGame.get(eventId)||{id:eventId,date:meta.gameDate||meta.date||meta.eventDate||meta.startDate||meta.startTime||item.date||item.eventDate||null,opponent:meta.opponent?.abbreviation||meta.opponentAbbreviation||meta.opponentDisplayName||null};
+          const field=(...names)=>{for(const name of names)if(values[name]!==undefined)return number(values[name]);return null;};
+          if(kind.includes('pass')){row.passing_yards=field('YDS','PASS YDS');row.passing_tds=field('TD','PASS TD');row.interceptions=field('INT');}
+          else if(kind.includes('rush')){row.rushing_yards=field('YDS','RUSH YDS');row.rushing_tds=field('TD','RUSH TD');}
+          else if(kind.includes('receiv')){row.receiving_yards=field('YDS','REC YDS');row.receiving_tds=field('TD','REC TD');row.receptions=field('REC','RECEPTIONS');}
+          else if(kind.includes('defens')){row.tackles=field('TOT','TACKLES','SOLO');row.sacks=field('SACK');row.def_interceptions=field('INT');}
+          byGame.set(eventId||String(row.date)+'|'+byGame.size,row);
+        }
+      }
+      const rows=[...byGame.values()].filter(row=>['passing_yards','passing_tds','rushing_yards','rushing_tds','receiving_yards','receptions','tackles'].some(key=>Number.isFinite(row[key]))).sort((a,b)=>Date.parse(b.date||0)-Date.parse(a.date||0));
+      return send(res,200,{data:rows,meta:{provider:'ESPN',source:'ESPN public NFL athlete game log',player_id:id,season,count:rows.length,unofficial:true,fetched_at:new Date().toISOString(),cache_ttl_seconds:120}});
+    }catch(error){console.error('[COURTIQ] ESPN NFL player game log failed',{id,season,status:error.status||null,message:error.message||'unknown'});return send(res,error.status||502,{error:'espn_nfl_gamelog_unavailable',message:error.message||'ESPN NFL player game log is temporarily unavailable.'});}
+  }
   if(url.pathname==='/api/espn/players'){
     const query=(url.searchParams.get('search')||'').trim().slice(0,80);
     if(query.length<2)return send(res,400,{error:'search_too_short',message:'Enter at least two characters.'});
