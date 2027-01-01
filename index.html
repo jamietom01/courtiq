@@ -210,6 +210,49 @@ body{font-family:'DM Sans',sans-serif;background:radial-gradient(ellipse at 78% 
 @media(max-width:760px){.app{width:min(100% - 24px,560px);padding-top:14px}#dashboardPage{display:flex;flex-direction:column;gap:0}.intro{min-height:0;padding:23px 18px 20px;border-radius:15px}.intro h1{font-size:58px}.hero-metrics{margin-top:19px}.hero-metric b{font-size:25px}.slip,.games{border-radius:14px;padding:14px}.games{margin-top:12px!important}#gamesList{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.match-card{min-height:146px;padding:10px!important}.match-team b{font-size:9px;max-width:92px}.match-score{font-size:23px!important}.page-nav{margin-bottom:15px}#statsPage,#injuriesPage{padding:13px}}
 @media(max-width:390px){#gamesList{grid-template-columns:1fr}.match-card{min-height:130px}.intro h1{font-size:51px}.hero-metric{padding:8px 6px}.hero-metric b{font-size:22px}}
 
+
+/* COURTIQ — broadcast-grade visual identity */
+:root{--bg:#070b16;--card:#101a2b;--card2:#17243a;--line:#263650;--text:#f4f7ff;--muted:#8f9db4;--green:#72e6b1;--green2:#102c2a;--red:#ff6f79;--gold:#ffbf69;--blue:#69aaff;--violet:#9b8cff}
+body{background:radial-gradient(ellipse at 12% -10%,#193b69 0,transparent 34%),radial-gradient(ellipse at 95% 25%,#34234f 0,transparent 28%),linear-gradient(160deg,#080e1b,#070b16 60%,#0b1020)!important;color:var(--text);font-family:"DM Sans","Avenir Next",sans-serif}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.14;background-image:linear-gradient(#8bb7ff0c 1px,transparent 1px),linear-gradient(90deg,#8bb7ff0c 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 78%)}
+.logo em{color:#72e6b1}
+.live{background:#10251f;border-color:#28624f;color:#83f0bd}.live i{background:#72e6b1;box-shadow:0 0 12px #72e6b1}
+.intro{border:1px solid #31466a;background:linear-gradient(112deg,#172c4c 0%,#15223b 48%,#241c3e 100%);box-shadow:0 25px 70px #0008}
+.intro:after{border-color:#79b7ff35;box-shadow:0 0 0 18px #79b7ff0b,0 0 0 38px #9b8cff09,0 0 85px #6daaff1c}
+.intro:before{background:repeating-linear-gradient(90deg,transparent 0 23px,#9fc8ff 24px 25px,transparent 26px 48px);opacity:.16}
+.eyebrow{color:#a9caff}.intro .eyebrow{color:#a9caff}
+.page-nav{background:#0b1424ed;border-color:#2b3d5c;box-shadow:0 16px 40px #0008}
+.page-tab.active{background:linear-gradient(135deg,#8ac4ff,#668cff);color:#081326;box-shadow:0 5px 20px #649cff45}
+.slip{border-color:#344c6c;background:linear-gradient(145deg,#17253c,#101a2b 68%,#11172a);box-shadow:0 24px 70px #0009}
+.slip:before{border-color:#8abaff17;box-shadow:0 0 0 16px #8abaff08,0 0 0 34px #9b8cff06}
+.tag{color:#9fcaff;background:#142b4a;border-color:#345b89}
+.empty{background:linear-gradient(140deg,#121f33,#0c1424);border-color:#344c70}
+.empty .symbol{color:#8abaff}
+.pick{background:linear-gradient(110deg,#111d31,#18253b);border-color:#344b6b}
+.pick:hover{border-color:#78b5ff;box-shadow:0 10px 30px #0005}
+.check{background:linear-gradient(145deg,#a5d4ff,#668cff);color:#071326;box-shadow:0 0 22px #75aaff35}
+.pickline{color:#c3d6f4}.pickprice b{color:#a8ceff}
+.match{background:#14233a;border:1px solid #2c4262}.match span{color:#b3c7e5}
+.bookline{color:#92a4c0}
+.payout{border-color:#304968}.returnbox{background:#0d1728;border:1px solid #293e5e}.returnbox.primary{background:linear-gradient(135deg,#182d4c,#111c31);border-color:#3e6695}.returnbox.primary b{color:#8dc1ff}
+.stakebox input{background:#0a1424;border-color:#385478}
+.build{background:linear-gradient(110deg,#91c8ff,#708eff);color:#071326;box-shadow:0 9px 26px #639dff30}
+.games,#statsPage,#injuriesPage{background:linear-gradient(145deg,#121e31,#0c1423);border-color:#2c4262;box-shadow:0 22px 60px #0007}
+.game,.injury{background:linear-gradient(110deg,#17263c,#101a2b);border-color:#2c4262}
+.score{color:#a9ceff}
+.near-card{background:linear-gradient(120deg,#172943,#121a2b);border-color:#3b5275}.near-top span{color:#ffca80}.near-metrics>div{background:#0d1728}.near-metrics b{color:#f4f7ff}
+#playerSearch,#propLine,#propStat{background:#0d1728!important;border-color:#354d70!important}
+#playerResults [data-player],#playerStats>div{background:linear-gradient(145deg,#17263d,#101a2b)!important;border-color:#354c6e!important}
+.trend-panel{background:linear-gradient(145deg,#172943,#0d1728);border-color:#344e73}
+.trend-col>i{background:linear-gradient(180deg,#a8d2ff,#668cff);box-shadow:0 0 12px #7caaff35}
+.match-card{background:linear-gradient(125deg,#172a46,#111b2d 62%,#171a32)!important;border-color:#344d72!important}
+.match-card:after{border-color:#8dbaff19;box-shadow:0 0 0 12px #8dbaff08}
+.team-mark{background:#203a60;border-color:#3f6595;color:#d7e8ff}
+.match-dot.is-live{background:#72e6b1;box-shadow:0 0 9px #72e6b1}
+.injury-status.out{background:#40232c;color:#ff9ba3}.injury-status.doubtful{background:#3b2b22;color:#ffd0a0}.injury-status.questionable{background:#3b3420;color:#ffe28b}
+.near-fails{color:#ffcf83}
+@media(max-width:760px){.intro{background:linear-gradient(125deg,#1b3559,#17223b 62%,#271d40)}}
+
 </style>
 </head>
 <body><main class="app">
