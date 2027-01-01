@@ -934,7 +934,7 @@ http.createServer(async(req,res)=>{
   }
   if(url.pathname.startsWith('/api/nfl/players/')&&url.pathname.endsWith('/profile')){
     const id=url.pathname.split('/')[4];
-    if(!/^\\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
+    if(!/^\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
     if(!process.env.BALLDONTLIE_API_KEY)return send(res,503,{error:'provider_not_configured',message:'NFL player statistics require BALLDONTLIE_API_KEY in the server environment.'});
     const year=Number(url.searchParams.get('season')||((new Date().getUTCMonth()>=8)?new Date().getUTCFullYear():new Date().getUTCFullYear()-1));
     if(!Number.isInteger(year)||year<2000||year>new Date().getUTCFullYear())return send(res,400,{error:'invalid_season'});
@@ -959,10 +959,10 @@ http.createServer(async(req,res)=>{
   }
   if(url.pathname.startsWith('/api/nba/players/')&&url.pathname.endsWith('/profile')){
     const id=url.pathname.split('/')[4];
-    if(!/^\\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
+    if(!/^\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
     const year=new Date().getUTCMonth()>=9?new Date().getUTCFullYear():new Date().getUTCFullYear()-1;
     const season=url.searchParams.get('season')||year+'-'+String(year+1).slice(-2);
-    if(!/^\\d{4}-\\d{2}$/.test(season))return send(res,400,{error:'invalid_season'});
+    if(!/^\d{4}-\d{2}$/.test(season))return send(res,400,{error:'invalid_season'});
     try{
       const payload=await nbaStatsGet('playergamelog?PlayerID='+encodeURIComponent(id)+'&Season='+encodeURIComponent(season)+'&SeasonType=Regular%20Season');
       const set=nbaResultSet(payload),headers=set?.headers||[],raw=set?.rowSet||[];
