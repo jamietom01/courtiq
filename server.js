@@ -266,14 +266,19 @@ http.createServer(async(req,res)=>{
       }
       if(!items.length){
         const lastName=query.split(/\s+/).slice(-1)[0];
-        try{
-          const directory=await espnCoreGet('/v2/sports/football/leagues/nfl/athletes?limit=50&lastName='+encodeURIComponent(lastName)+'&active=true');
-          const refs=Array.isArray(directory.items)?directory.items:Array.isArray(directory.athletes)?directory.athletes:[];
-          items=(await Promise.all(refs.slice(0,30).map(async item=>{
-            if(!item||!item.$ref)return item;
-            try{const ref=new URL(item.$ref);if(ref.hostname!=='sports.core.api.espn.com')return null;return await espnCoreGet(ref.pathname+ref.search);}catch(_){return null;}
-          }))).filter(Boolean);
-        }catch(_){upstreamFailures++;}
+        // Search active athletes first, then include inactive/historical athletes if needed.
+        for(const activeFilter of ['&active=true','']){
+          try{
+            const directory=await espnCoreGet('/v2/sports/football/leagues/nfl/athletes?limit=100&lastName='+encodeURIComponent(lastName)+activeFilter);
+            const refs=Array.isArray(directory.items)?directory.items:Array.isArray(directory.athletes)?directory.athletes:[];
+            const resolved=(await Promise.all(refs.slice(0,60).map(async item=>{
+              if(!item||!item.$ref)return item;
+              try{const ref=new URL(item.$ref);if(ref.hostname!=='sports.core.api.espn.com')return null;return await espnCoreGet(ref.pathname+ref.search);}catch(_){return null;}
+            }))).filter(Boolean);
+            items.push(...resolved);
+            if(items.some(item=>{const name=String(item.displayName||item.fullName||item.name||'').toLowerCase();return query.toLowerCase().split(/\s+/).filter(Boolean).every(token=>name.includes(token));}))break;
+          }catch(_){upstreamFailures++;}
+        }
       }
       const seen=new Set();
       const players=items.map(item=>{
@@ -360,14 +365,19 @@ http.createServer(async(req,res)=>{
       if(!items.length){
         source='ESPN public athlete directory';
         const lastName=query.split(/\s+/).slice(-1)[0];
-        try{
-          const directory=await espnCoreGet('/v2/sports/basketball/leagues/nba/athletes?limit=50&lastName='+encodeURIComponent(lastName)+'&active=true');
-          const refs=Array.isArray(directory.items)?directory.items:Array.isArray(directory.athletes)?directory.athletes:[];
-          items=(await Promise.all(refs.slice(0,30).map(async item=>{
-            if(!item||!item.$ref)return item;
-            try{const ref=new URL(item.$ref);if(ref.hostname!=='sports.core.api.espn.com')return null;return await espnCoreGet(ref.pathname+ref.search);}catch(_){return null;}
-          }))).filter(Boolean);
-        }catch(_){upstreamFailures++;}
+        // Search active athletes first, then include inactive/historical athletes if needed.
+        for(const activeFilter of ['&active=true','']){
+          try{
+            const directory=await espnCoreGet('/v2/sports/basketball/leagues/nba/athletes?limit=100&lastName='+encodeURIComponent(lastName)+activeFilter);
+            const refs=Array.isArray(directory.items)?directory.items:Array.isArray(directory.athletes)?directory.athletes:[];
+            const resolved=(await Promise.all(refs.slice(0,60).map(async item=>{
+              if(!item||!item.$ref)return item;
+              try{const ref=new URL(item.$ref);if(ref.hostname!=='sports.core.api.espn.com')return null;return await espnCoreGet(ref.pathname+ref.search);}catch(_){return null;}
+            }))).filter(Boolean);
+            items.push(...resolved);
+            if(items.some(item=>{const name=String(item.displayName||item.fullName||item.name||'').toLowerCase();return query.toLowerCase().split(/\s+/).filter(Boolean).every(token=>name.includes(token));}))break;
+          }catch(_){upstreamFailures++;}
+        }
       }
       const seen=new Set();
       const players=items.map(item=>{
