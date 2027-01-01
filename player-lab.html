@@ -126,6 +126,39 @@ html{background:#080d18}body{min-height:100vh!important;background:radial-gradie
 @media(max-width:800px){.wrap{width:calc(100% - 24px)!important;padding-top:14px!important}.hero{min-height:205px!important;padding:24px 20px!important}.hero h1{font-size:clamp(44px,11vw,62px)!important}.hero-chip{display:none!important}.grid{grid-template-columns:1fr!important}.card{padding:14px!important}.tabs{width:100%!important}.tab{flex:1;padding:11px 8px!important;font-size:9px!important}}
 @media(max-width:430px){.wrap{width:calc(100% - 18px)!important}.brand{font-size:23px!important}.livebadge{font-size:8px!important;padding:7px 9px!important}.hero{padding:22px 16px!important;border-radius:19px!important}.hero h1{font-size:43px!important}.card{border-radius:16px!important}.row{gap:7px!important}.btn.primary{padding:0 11px!important;font-size:10px!important}}
 
+
+/* COURTIQ RotoBot-inspired player workspace — preserves every existing script */
+:root{--bg:#090b12;--panel:#121622;--panel2:#1a2030;--line:#2c344a;--muted:#969fb4;--text:#f5f5fa;--lime:#b9a7ff;--blue:#8fa9ff;--amber:#f3c77b;--red:#ff8494;--green:#83d9c4}
+html{background:#090b12}
+body{background:radial-gradient(ellipse at 82% -12%,#2b2347 0,transparent 35%),radial-gradient(ellipse at 0 38%,#142a37 0,transparent 32%),#090b12!important;color:var(--text)!important;font-family:"DM Sans","Avenir Next",system-ui,sans-serif!important}
+.wrap{width:min(1280px,calc(100% - 36px));padding:20px 0 48px}
+.brand{font-size:24px;letter-spacing:.13em}.brand em{color:#b9a7ff}
+.livebadge{background:#13231f;border:1px solid #315c50;color:#91e8ca;border-radius:8px;font-size:9px;letter-spacing:.12em}
+.hero{margin:18px 0 14px;padding:24px 25px;border-radius:16px;background:linear-gradient(115deg,#1c2033,#171b2a 56%,#24203b);border:1px solid #41415d;box-shadow:0 20px 55px #0006}
+.hero:after{border-color:#c1adff30;box-shadow:0 0 0 20px #a99aff08,0 0 0 42px #a99aff05}
+.eyebrow{color:#c4b4ff}.hero h1{font-size:clamp(39px,6vw,66px);letter-spacing:-.065em;line-height:.98}.hero p{color:#adb2c4;font-size:12px}
+.hero-chip{background:#101522;border:1px solid #45445d;border-radius:10px}.hero-chip b{color:#d1c4ff}
+.tabs{gap:6px;margin:13px 0 16px}.tab,.btn{border:1px solid #353d54;background:#151b2a;color:#b9bfd0;border-radius:9px;font-size:10px;letter-spacing:.08em;padding:11px 14px}
+.tab.active,.btn.primary{background:linear-gradient(110deg,#c3b2ff,#8fa9ff);border-color:#b5a6ff;color:#101322}
+.sectionhead h2,.card h2{font-size:12px;letter-spacing:.14em;color:#e2e4ef}
+.livecard{background:linear-gradient(145deg,#191f30,#111724);border:1px solid #30394f;border-radius:12px;box-shadow:0 9px 24px #0004;padding:13px}
+.livecard.live{border-color:#5a547f;box-shadow:inset 0 0 0 1px #37324f,0 10px 26px #0005}
+.league{color:#b9a7ff}.state.live{color:#83d9c4}.score{color:#d4cbff;font-size:28px}
+.gameaction{background:#24213b;border:1px solid #554d7a;color:#d3c5ff;border-radius:8px}
+.card{background:linear-gradient(150deg,#171d2c,#111724);border:1px solid #30394f;border-radius:14px;box-shadow:0 16px 38px #0005;padding:16px}
+.input{background:#0d1220;border:1px solid #39425b;border-radius:9px;color:#f5f5fa}
+.player{background:#171e2d;border:1px solid #35415a;border-radius:10px}.pill{color:#c7b8ff}
+.healthgrid .stat,.stat{background:#101624;border:1px solid #30394e;border-radius:10px}
+.stat b{color:#f0edff}.stat.big{background:#1b1b31;border-color:#514a75}.stat.big b{color:#c7b8ff}
+.trend{border-color:#343b53;background:#101624;border-radius:10px}.bar{background:linear-gradient(180deg,#c8baff,#829fff);box-shadow:0 0 12px #a99aff25}
+.recent{background:#101624;border-color:#30394e;border-radius:9px}.recent strong{color:#c7b8ff}
+.tablewrap{border:1px solid #30394e;border-radius:10px}th{color:#aeb4c6}td{border-color:#293247}
+.boxplayer{background:#101624;border-color:#30394e;border-radius:8px}.boxplayer b{color:#c7b8ff}
+.notice{background:#242039;border-color:#574d7a;color:#d7d0ef;border-radius:9px}.notice.error{background:#351d29;border-color:#754052;color:#ffc0c9}
+.empty{background:#101624;border:1px dashed #424760;border-radius:12px;color:#a6adc0}
+.footer{color:#737d94;letter-spacing:.1em}
+@media(max-width:800px){.wrap{width:calc(100% - 22px);padding-top:13px}.hero{padding:20px 17px}.hero h1{font-size:45px}.livegrid{gap:7px}.card{padding:13px}}
+
 </style></head><body><main class="wrap">
 <header class="top"><div class="brand">COURT<em>IQ</em></div><div class="livebadge"><i class="dot"></i><span id="connection">LIVE FEED CONNECTING</span></div></header>
 <section class="hero"><div><div class="eyebrow">SPORTS DATA · PLAYER INTELLIGENCE</div><h1>See the game.<br>Know the player.</h1><p>Live scoreboard, recent game performance and player trends in one visual workspace. Every number is tied to a provider feed and its reported freshness.</p></div><div class="hero-chip"><b id="liveCount">—</b><span>GAMES IN PROGRESS</span></div></section>
