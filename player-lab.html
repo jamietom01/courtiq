@@ -34,6 +34,36 @@ body{font-family:'DM Sans',sans-serif;background:radial-gradient(ellipse at 80% 
 @media(max-width:800px){.wrap{padding:12px 11px 35px}.hero{padding:22px 17px}.hero h1{font-size:53px}.livegrid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{grid-template-columns:1fr}.hero-chip{display:none}.card{padding:13px}}
 @media(max-width:520px){.livegrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.livecard{padding:10px}.team{font-size:9px}.score{font-size:25px}.gameaction{font-size:7px;padding:8px 5px}.tabs{overflow:auto}.tab{white-space:nowrap;padding:10px 11px}.recentgrid{grid-template-columns:repeat(5,minmax(0,1fr))}.recent{padding:9px 3px}.recent strong{font-size:21px}.recent .opp{font-size:7px}}
 
+
+/* COURTIQ — premium live broadcast identity */
+:root{--bg:#070b16;--panel:#111c2e;--panel2:#192740;--line:#2a3e5e;--muted:#91a1ba;--text:#f4f7ff;--lime:#8fc4ff;--blue:#6e91ff;--amber:#ffc477;--red:#ff7c88;--green:#72e6b1}
+body{background:radial-gradient(ellipse at 12% -10%,#193b69 0,transparent 34%),radial-gradient(ellipse at 95% 25%,#34234f 0,transparent 28%),linear-gradient(160deg,#080e1b,#070b16 60%,#0b1020)!important;color:var(--text);font-family:"DM Sans","Avenir Next",sans-serif}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.14;background-image:linear-gradient(#8bb7ff0c 1px,transparent 1px),linear-gradient(90deg,#8bb7ff0c 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 78%)}
+.brand em{color:#72e6b1}.livebadge{background:#10251f;border-color:#28624f;color:#83f0bd}.dot{background:#72e6b1;box-shadow:0 0 10px #72e6b1}
+.hero{background:linear-gradient(112deg,#172c4c 0%,#15223b 48%,#241c3e 100%);border-color:#344e77;box-shadow:0 24px 65px #0008}
+.hero:after{border-color:#79b7ff35;box-shadow:0 0 0 20px #79b7ff0b,0 0 0 42px #9b8cff09,0 0 90px #6daaff1c}
+.hero h1{color:#f6f8ff}.hero .eyebrow{color:#a9caff}.hero p{color:#b3c2da}
+.hero-chip{background:#0d1a30;border-color:#3c5e8c}.hero-chip b{color:#9fcaff}
+.tab.active,.btn.primary{background:linear-gradient(110deg,#91c8ff,#708eff);color:#071326;border-color:#91c8ff}
+.tab{background:#101b2e;border-color:#2c4262;color:#a8b8d1}
+.sectionhead h2,.card h2{color:#dce8fa}
+.livecard{background:linear-gradient(145deg,#17263d,#101a2b);border-color:#2c4262;box-shadow:0 9px 24px #0004}
+.livecard.live{border-color:#4e83b5;box-shadow:inset 0 0 0 1px #263f61,0 10px 28px #0005}
+.state.live{color:#72e6b1}.score{color:#a9ceff}.gameaction{background:#172c4b;border-color:#3a5f8d;color:#b8d8ff}
+.card{background:linear-gradient(145deg,#142139,#0d1728);border-color:#2d4263;box-shadow:0 18px 45px #0006}
+.input{background:#0a1424;border-color:#354d70;color:#f4f7ff}
+.player{background:linear-gradient(110deg,#172943,#101a2b);border-color:#30486b}.player .pill{color:#a8ceff}
+.stat{background:#0d1728;border-color:#2a4062}.stat b{color:#dceaff}
+.stat.big{background:linear-gradient(145deg,#1a2d4c,#0d1728);border-color:#385b86}.stat.big b{color:#a9ceff}
+.trend{background:#0d1728;border-color:#30486a}.bar{background:linear-gradient(180deg,#a8d2ff,#668cff);box-shadow:0 0 12px #7caaff35}
+.recent{background:#0d1728;border-color:#2a4062}.recent strong{color:#a9ceff}
+.tablewrap{border-color:#2d4263}th{color:#a9c3e8}td{border-color:#243653}
+.boxplayer{background:#0d1728;border-color:#2a4062}.boxplayer b{color:#a9ceff}
+.notice{background:#14243d;border-color:#36577f;color:#c7dbfa}.notice.error{background:#3b202b;border-color:#713c4c;color:#ffc0c7}
+.empty{background:#0e192b;border-color:#344c70;color:#a9b9d0}
+.footer{color:#73839d}
+@media(max-width:800px){.hero{background:linear-gradient(125deg,#1b3559,#17223b 62%,#271d40)}}
+
 </style></head><body><main class="wrap">
 <header class="top"><div class="brand">COURT<em>IQ</em></div><div class="livebadge"><i class="dot"></i><span id="connection">LIVE FEED CONNECTING</span></div></header>
 <section class="hero"><div><div class="eyebrow">SPORTS DATA · PLAYER INTELLIGENCE</div><h1>See the game.<br>Know the player.</h1><p>Live scoreboard, recent game performance and player trends in one visual workspace. Every number is tied to a provider feed and its reported freshness.</p></div><div class="hero-chip"><b id="liveCount">—</b><span>GAMES IN PROGRESS</span></div></section>
