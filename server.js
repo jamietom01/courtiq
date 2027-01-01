@@ -294,7 +294,25 @@ http.createServer(async(req,res)=>{
     if(!/^\d+$/.test(id||''))return send(res,400,{error:'invalid_player_id'});
     if(!Number.isInteger(season)||season<1946||season>new Date().getUTCFullYear()+1)return send(res,400,{error:'invalid_season'});
     try{
-      const payload=await espnGet('/apis/common/v3/sports/football/nfl/athletes/'+encodeURIComponent(id)+'/gamelog?season='+season);
+      // ESPN's NFL athlete game-log endpoint can vary by athlete and season.
+      // Try the common API with explicit region/season type, then the site API,
+      // before treating a missing game log as an unavailable player history.
+      const candidates=[
+        '/apis/common/v3/sports/football/nfl/athletes/'+encodeURIComponent(id)+'/gamelog?region=us&lang=en&contentorigin=espn&season='+season+'&seasontype=2',
+        '/apis/site/v2/sports/football/nfl/athletes/'+encodeURIComponent(id)+'/gamelog?region=us&lang=en&contentorigin=espn&season='+season,
+        '/apis/common/v3/sports/football/nfl/athletes/'+encodeURIComponent(id)+'/gamelog?season='+season
+      ];
+      let payload=null,lastError=null,usedEndpoint=null;
+      for(const endpoint of candidates){
+        try{payload=await espnGet(endpoint);usedEndpoint=endpoint;break;}
+        catch(error){lastError=error;}
+      }
+      if(!payload){
+        if(lastError&&lastError.status===404){
+          return send(res,200,{data:[],meta:{provider:'ESPN',source:'ESPN public NFL athlete game log',player_id:id,season,count:0,unofficial:true,cache_ttl_seconds:120,history_available:false,message:'ESPN has no game-log records available for this player and season. The player search succeeded, but historical stats were not published by this feed.'}});
+        }
+        throw lastError||new Error('ESPN NFL game log is unavailable.');
+      }
       const events=payload.events&&typeof payload.events==='object'?payload.events:{};
       const categories=[...(Array.isArray(payload.categories)?payload.categories:[]),...(Array.isArray(payload.seasonTypes)?payload.seasonTypes.flatMap(type=>type.categories||[]):[])];
       const byGame=new Map();
@@ -316,7 +334,7 @@ http.createServer(async(req,res)=>{
         }
       }
       const rows=[...byGame.values()].filter(row=>['passing_yards','passing_tds','rushing_yards','rushing_tds','receiving_yards','receptions','tackles'].some(key=>Number.isFinite(row[key]))).sort((a,b)=>Date.parse(b.date||0)-Date.parse(a.date||0));
-      return send(res,200,{data:rows,meta:{provider:'ESPN',source:'ESPN public NFL athlete game log',player_id:id,season,count:rows.length,unofficial:true,fetched_at:new Date().toISOString(),cache_ttl_seconds:120}});
+      return send(res,200,{data:rows,meta:{provider:'ESPN',source:'ESPN public NFL athlete game log',player_id:id,season,count:rows.length,unofficial:true,fetched_at:new Date().toISOString(),cache_ttl_seconds:120,endpoint:usedEndpoint}});
     }catch(error){console.error('[COURTIQ] ESPN NFL player game log failed',{id,season,status:error.status||null,message:error.message||'unknown'});return send(res,error.status||502,{error:'espn_nfl_gamelog_unavailable',message:error.message||'ESPN NFL player game log is temporarily unavailable.'});}
   }
   if(url.pathname==='/api/espn/players'){
