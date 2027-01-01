@@ -256,15 +256,15 @@ http.createServer(async(req,res)=>{
         const searchData=await espnGet('/apis/search/v2?query='+encodeURIComponent(query)+'&sport=football&limit=20');
         items=espnAthleteItems(searchData);
       }catch(_){upstreamFailures++;}
-      if(!items.length){
+      if(!items.some(item=>{const name=String(item.displayName||item.fullName||item.name||item.description||[item.firstName,item.lastName].filter(Boolean).join(' ')).toLowerCase();return query.toLowerCase().split(/\s+/).filter(Boolean).every(token=>name.includes(token));})){
         try{
           const directory=await espnSiteGet('/apis/site/v2/sports/football/nfl/players?limit=1000');
           const pools=[directory.athletes,directory.players,directory.items,directory.results].filter(Array.isArray);
           items=pools.flat().filter(item=>item&&typeof item==='object'&&(item.id||item.uid)&&(item.displayName||item.fullName||item.name||item.firstName));
-          if(!items.length)items=espnAthleteItems(directory);
+          if(!items.some(item=>{const name=String(item.displayName||item.fullName||item.name||item.description||[item.firstName,item.lastName].filter(Boolean).join(' ')).toLowerCase();return query.toLowerCase().split(/\s+/).filter(Boolean).every(token=>name.includes(token));}))items=espnAthleteItems(directory);
         }catch(_){upstreamFailures++;}
       }
-      if(!items.length){
+      if(!items.some(item=>{const name=String(item.displayName||item.fullName||item.name||item.description||[item.firstName,item.lastName].filter(Boolean).join(' ')).toLowerCase();return query.toLowerCase().split(/\s+/).filter(Boolean).every(token=>name.includes(token));})){
         const lastName=query.split(/\s+/).slice(-1)[0];
         // Search active athletes first, then include inactive/historical athletes if needed.
         for(const activeFilter of ['&active=true','']){
@@ -353,16 +353,16 @@ http.createServer(async(req,res)=>{
         const searchData=await espnGet('/apis/search/v2?query='+encodeURIComponent(query)+'&sport=basketball&limit=20');
         items=espnAthleteItems(searchData);
       }catch(_){upstreamFailures++;}
-      if(!items.length){
+      if(!items.some(item=>{const name=String(item.displayName||item.fullName||item.name||item.description||[item.firstName,item.lastName].filter(Boolean).join(' ')).toLowerCase();return query.toLowerCase().split(/\s+/).filter(Boolean).every(token=>name.includes(token));})){
         source='ESPN public NBA player directory';
         try{
           const playerDirectory=await espnSiteGet('/apis/site/v2/sports/basketball/nba/players?limit=1000');
           const pools=[playerDirectory.athletes,playerDirectory.players,playerDirectory.items,playerDirectory.results].filter(Array.isArray);
           items=pools.flat().filter(item=>item&&typeof item==='object'&&(item.id||item.uid)&&(item.displayName||item.fullName||item.name||item.firstName));
-          if(!items.length)items=espnAthleteItems(playerDirectory);
+          if(!items.some(item=>{const name=String(item.displayName||item.fullName||item.name||item.description||[item.firstName,item.lastName].filter(Boolean).join(' ')).toLowerCase();return query.toLowerCase().split(/\s+/).filter(Boolean).every(token=>name.includes(token));}))items=espnAthleteItems(playerDirectory);
         }catch(_){upstreamFailures++;}
       }
-      if(!items.length){
+      if(!items.some(item=>{const name=String(item.displayName||item.fullName||item.name||item.description||[item.firstName,item.lastName].filter(Boolean).join(' ')).toLowerCase();return query.toLowerCase().split(/\s+/).filter(Boolean).every(token=>name.includes(token));})){
         source='ESPN public athlete directory';
         const lastName=query.split(/\s+/).slice(-1)[0];
         // Search active athletes first, then include inactive/historical athletes if needed.
