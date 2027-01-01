@@ -408,7 +408,7 @@ async function loadOdds(){
  try{
   const j=await api('/api/odds/nba'),events=Array.isArray(j.data)?j.data:[],meta=j.meta||{};
   $('oddsUpdated').textContent=(meta.provider||'MARKETS')+' · '+(meta.fetched_at?new Date(meta.fetched_at).toLocaleTimeString():'SOURCE TIME UNKNOWN');
-  const priceLabel=n=>{const v=Number(n);return Number.isFinite(v)&&v!==0?(v>0?'+'+v:String(v)):'—'};const profitOn100=n=>{const v=Number(n);return !Number.isFinite(v)||v===0?'—':(v>0?v:10000/Math.abs(v)).toFixed(2)};const latestPriceTime=[away?.updated,home?.updated].filter(Boolean).map(x=>new Date(x)).filter(x=>Number.isFinite(x.getTime())).sort((a,b)=>b-a)[0]||null;
+  const priceLabel=n=>{const v=Number(n);return Number.isFinite(v)&&v!==0?(v>0?'+'+v:String(v)):'—'};
   const bestFor=(books,team)=>{const prices=[];for(const book of books||[])for(const market of book.markets||[])if(market.key==='h2h')for(const outcome of market.outcomes||[])if(String(outcome.name||'').toLowerCase()===String(team||'').toLowerCase()&&Number.isFinite(Number(outcome.price)))prices.push({price:Number(outcome.price),book:book.title||book.key||'Sportsbook',updated:market.last_update||book.last_update||null});prices.sort((a,b)=>b.price-a.price);return prices[0]||null};
   const cards=events.map(event=>{
    const books=Array.isArray(event.bookmakers)?event.bookmakers:[],home=bestFor(books,event.home_team),away=bestFor(books,event.away_team),count=Number(event.bookmakers_count)||books.length;
