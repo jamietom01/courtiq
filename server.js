@@ -251,27 +251,29 @@ http.createServer(async(req,res)=>{
     const query=(url.searchParams.get('search')||'').trim().slice(0,80);
     if(query.length<2)return send(res,400,{error:'search_too_short',message:'Enter at least two characters.'});
     try{
-      let items=[];
+      let items=[],upstreamFailures=0;
       try{
         const searchData=await espnGet('/apis/search/v2?query='+encodeURIComponent(query)+'&sport=football&limit=20');
         items=espnAthleteItems(searchData);
-      }catch(_){}
+      }catch(_){upstreamFailures++;}
       if(!items.length){
         try{
           const directory=await espnSiteGet('/apis/site/v2/sports/football/nfl/players?limit=1000');
           const pools=[directory.athletes,directory.players,directory.items,directory.results].filter(Array.isArray);
           items=pools.flat().filter(item=>item&&typeof item==='object'&&(item.id||item.uid)&&(item.displayName||item.fullName||item.name||item.firstName));
           if(!items.length)items=espnAthleteItems(directory);
-        }catch(_){}
+        }catch(_){upstreamFailures++;}
       }
       if(!items.length){
         const lastName=query.split(/\s+/).slice(-1)[0];
-        const directory=await espnCoreGet('/v2/sports/football/leagues/nfl/athletes?limit=50&lastName='+encodeURIComponent(lastName)+'&active=true');
-        const refs=Array.isArray(directory.items)?directory.items:Array.isArray(directory.athletes)?directory.athletes:[];
-        items=(await Promise.all(refs.slice(0,30).map(async item=>{
-          if(!item||!item.$ref)return item;
-          try{const ref=new URL(item.$ref);if(ref.hostname!=='sports.core.api.espn.com')return null;return await espnCoreGet(ref.pathname+ref.search);}catch(_){return null;}
-        }))).filter(Boolean);
+        try{
+          const directory=await espnCoreGet('/v2/sports/football/leagues/nfl/athletes?limit=50&lastName='+encodeURIComponent(lastName)+'&active=true');
+          const refs=Array.isArray(directory.items)?directory.items:Array.isArray(directory.athletes)?directory.athletes:[];
+          items=(await Promise.all(refs.slice(0,30).map(async item=>{
+            if(!item||!item.$ref)return item;
+            try{const ref=new URL(item.$ref);if(ref.hostname!=='sports.core.api.espn.com')return null;return await espnCoreGet(ref.pathname+ref.search);}catch(_){return null;}
+          }))).filter(Boolean);
+        }catch(_){upstreamFailures++;}
       }
       const seen=new Set();
       const players=items.map(item=>{
@@ -282,8 +284,8 @@ http.createServer(async(req,res)=>{
         const position=item.position&&typeof item.position==='object'?(item.position.abbreviation||item.position.name):item.position||null;
         const team=item.team||item.teamName||null;
         return {id,first_name:item.firstName||name.split(' ').slice(0,-1).join(' '),last_name:item.lastName||name.split(' ').slice(-1)[0]||'',display_name:name,position,team:team&&typeof team==='object'?{abbreviation:team.abbreviation||team.shortDisplayName||null,full_name:team.displayName||team.name||null}:team?{abbreviation:String(team),full_name:String(team)}:null};
-      }).filter(p=>p.id&&p.display_name&&p.display_name.toLowerCase().includes(query.toLowerCase().split(/\s+/).slice(-1)[0])).filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true;}).slice(0,15);
-      if(!players.length)return send(res,502,{error:'espn_search_empty',message:'ESPN did not return a matching NFL player. Try the player’s full name.'});
+      }).filter(p=>p.id&&p.display_name&&query.toLowerCase().split(/\s+/).filter(Boolean).every(token=>p.display_name.toLowerCase().includes(token))).filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true;}).slice(0,15);
+      if(!players.length)return send(res,upstreamFailures>=3?503:404,{error:upstreamFailures>=3?'espn_search_unavailable':'player_not_found',message:upstreamFailures>=3?'ESPN player search is temporarily unavailable. Please try again shortly.':'No matching NFL player was found. Check the spelling or try the player’s full name.'});
       return send(res,200,{data:players,meta:{provider:'ESPN',source:'ESPN public NFL athlete search',count:players.length,unofficial:true}});
     }catch(error){console.error('[COURTIQ] ESPN NFL player search failed',{query,status:error.status||null,message:error.message||'unknown'});return send(res,error.status||502,{error:'espn_nfl_search_unavailable',message:error.message||'ESPN NFL player search is temporarily unavailable.'});}
   }
@@ -341,11 +343,11 @@ http.createServer(async(req,res)=>{
     const query=(url.searchParams.get('search')||'').trim().slice(0,80);
     if(query.length<2)return send(res,400,{error:'search_too_short',message:'Enter at least two characters.'});
     try{
-      let source='ESPN public search',items=[];
+      let source='ESPN public search',items=[],upstreamFailures=0;
       try{
         const searchData=await espnGet('/apis/search/v2?query='+encodeURIComponent(query)+'&sport=basketball&limit=20');
         items=espnAthleteItems(searchData);
-      }catch(_){}
+      }catch(_){upstreamFailures++;}
       if(!items.length){
         source='ESPN public NBA player directory';
         try{
@@ -353,17 +355,19 @@ http.createServer(async(req,res)=>{
           const pools=[playerDirectory.athletes,playerDirectory.players,playerDirectory.items,playerDirectory.results].filter(Array.isArray);
           items=pools.flat().filter(item=>item&&typeof item==='object'&&(item.id||item.uid)&&(item.displayName||item.fullName||item.name||item.firstName));
           if(!items.length)items=espnAthleteItems(playerDirectory);
-        }catch(_){}
+        }catch(_){upstreamFailures++;}
       }
       if(!items.length){
         source='ESPN public athlete directory';
         const lastName=query.split(/\s+/).slice(-1)[0];
-        const directory=await espnCoreGet('/v2/sports/basketball/leagues/nba/athletes?limit=50&lastName='+encodeURIComponent(lastName)+'&active=true');
-        const refs=Array.isArray(directory.items)?directory.items:Array.isArray(directory.athletes)?directory.athletes:[];
-        items=(await Promise.all(refs.slice(0,30).map(async item=>{
-          if(!item||!item.$ref)return item;
-          try{const ref=new URL(item.$ref);if(ref.hostname!=='sports.core.api.espn.com')return null;return await espnCoreGet(ref.pathname+ref.search);}catch(_){return null;}
-        }))).filter(Boolean);
+        try{
+          const directory=await espnCoreGet('/v2/sports/basketball/leagues/nba/athletes?limit=50&lastName='+encodeURIComponent(lastName)+'&active=true');
+          const refs=Array.isArray(directory.items)?directory.items:Array.isArray(directory.athletes)?directory.athletes:[];
+          items=(await Promise.all(refs.slice(0,30).map(async item=>{
+            if(!item||!item.$ref)return item;
+            try{const ref=new URL(item.$ref);if(ref.hostname!=='sports.core.api.espn.com')return null;return await espnCoreGet(ref.pathname+ref.search);}catch(_){return null;}
+          }))).filter(Boolean);
+        }catch(_){upstreamFailures++;}
       }
       const seen=new Set();
       const players=items.map(item=>{
@@ -374,8 +378,8 @@ http.createServer(async(req,res)=>{
         const position=item.position&&typeof item.position==='object'?(item.position.abbreviation||item.position.name):item.position||null;
         const team=item.team||item.teamName||null;
         return {id,first_name:item.firstName||name.split(' ').slice(0,-1).join(' '),last_name:item.lastName||name.split(' ').slice(-1)[0]||'',display_name:name,position,team:team&&typeof team==='object'?{abbreviation:team.abbreviation||team.shortDisplayName||null,full_name:team.displayName||team.name||null}:team?{abbreviation:String(team),full_name:String(team)}:null};
-      }).filter(p=>p.id&&p.display_name&&p.display_name.toLowerCase().includes(query.toLowerCase().split(/\s+/).slice(-1)[0])).filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true;}).slice(0,15);
-      if(!players.length)return send(res,502,{error:'espn_search_empty',message:'ESPN did not return a matching NBA player. Try the player’s full name.'});
+      }).filter(p=>p.id&&p.display_name&&query.toLowerCase().split(/\s+/).filter(Boolean).every(token=>p.display_name.toLowerCase().includes(token))).filter(p=>{if(seen.has(p.id))return false;seen.add(p.id);return true;}).slice(0,15);
+      if(!players.length)return send(res,upstreamFailures>=3?503:404,{error:upstreamFailures>=3?'espn_search_unavailable':'player_not_found',message:upstreamFailures>=3?'ESPN player search is temporarily unavailable. Please try again shortly.':'No matching NBA player was found. Check the spelling or try the player’s full name.'});
       return send(res,200,{data:players,meta:{source,count:players.length,provider:'ESPN',unofficial:true}});
     }catch(error){console.error('[COURTIQ] ESPN player search failed',{query,status:error.status||null,message:error.message||'unknown'});return send(res,error.status||502,{error:'espn_unavailable',message:error.message||'ESPN player search is temporarily unavailable.'});}
   }
