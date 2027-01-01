@@ -64,6 +64,37 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .footer{color:#73839d}
 @media(max-width:800px){.hero{background:linear-gradient(125deg,#1b3559,#17223b 62%,#271d40)}}
 
+
+/* COURTIQ / ARENA 01 — player intelligence broadcast system */
+:root{--bg:#070a12;--panel:#101827;--panel2:#172338;--line:#293954;--muted:#91a0b7;--text:#f5f7fc;--ice:#8fc8ff;--electric:#6f8cff;--violet:#a68cff;--mint:#78e2b3;--amber:#f4c477;--red:#ff7b88}
+html{background:#070a12}body{min-height:100vh;background:radial-gradient(ellipse at 8% 0%,#203d66 0,transparent 32%),radial-gradient(ellipse at 95% 18%,#382650 0,transparent 26%),linear-gradient(160deg,#080d19 0%,#070a12 58%,#0d1322 100%)!important;color:var(--text)!important;font-family:Inter,"Avenir Next",system-ui,sans-serif!important}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.2;background:repeating-linear-gradient(0deg,transparent 0 54px,#a8caff08 55px,transparent 56px)}
+.wrap{width:min(100% - 40px,1280px)!important;padding:24px 0 60px!important}
+.top{margin-bottom:24px!important}.brand{font-size:27px!important;letter-spacing:.17em!important}.brand em{color:var(--ice)!important}
+.livebadge{background:#101f33!important;border:1px solid #31577a!important;color:#a9d4ff!important;letter-spacing:.13em!important;padding:9px 13px!important}.dot{background:#78e2b3!important;box-shadow:0 0 12px #78e2b3!important}
+.hero{position:relative;overflow:hidden;isolation:isolate;min-height:245px!important;padding:32px 36px!important;border:1px solid #3a5075!important;border-radius:25px!important;background:linear-gradient(112deg,#172b49 0%,#142039 52%,#261d3d 100%)!important;box-shadow:0 24px 75px #0008!important}
+.hero:before{content:"";position:absolute;z-index:-1;right:7%;top:8%;width:290px;height:290px;border:1px solid #9dcaff26;border-radius:50%;box-shadow:0 0 0 22px #9dcaff08,0 0 0 48px #a88cff08,0 0 0 76px #9dcaff05;pointer-events:none}
+.hero:after{content:"";position:absolute;z-index:-1;right:14%;top:15%;width:160px;height:160px;border:1px solid #a5cfff33;border-radius:50%;box-shadow:inset 0 0 0 32px #a5cfff08,0 0 50px #76aaff18}
+.hero .eyebrow{color:#a9d3ff!important;letter-spacing:.24em!important}.hero h1{font-size:clamp(48px,7vw,80px)!important;line-height:.9!important;letter-spacing:-.075em!important;color:#f7f9ff!important}.hero p{max-width:560px;color:#b7c8e2!important;font-size:13px!important}
+.hero-chip{background:#0c1930!important;border:1px solid #3c5e8c!important;border-radius:14px!important}.hero-chip b{color:#a9d2ff!important}
+.tabs{display:flex!important;gap:6px!important;background:#0c1423!important;border:1px solid #2b3c59!important;border-radius:14px!important;padding:5px!important;width:max-content;max-width:100%;margin:16px 0 22px!important}
+.tab{border-radius:10px!important;background:transparent!important;border:1px solid transparent!important;color:#a2b2cb!important;padding:12px 18px!important;letter-spacing:.1em!important}.tab.active{background:linear-gradient(130deg,#a4d5ff,#718fff)!important;color:#091326!important}
+.sectionhead h2,.card h2{color:#edf3ff!important;letter-spacing:.13em!important}.sectionhead small{color:#8fa4c2!important}
+.livecard{background:linear-gradient(145deg,#17263d,#101a2b)!important;border:1px solid #30476a!important;border-radius:16px!important;box-shadow:0 10px 28px #0005!important;padding:15px!important}.livecard.live{border-color:#4e83b5!important;box-shadow:inset 0 0 0 1px #263f61,0 10px 28px #0005!important}
+.state.live{color:#78e2b3!important}.score{color:#a9d2ff!important}.gameaction{background:#172c4b!important;border:1px solid #3a5f8d!important;color:#b8d8ff!important;border-radius:9px!important}
+.grid{gap:16px!important}.card{background:linear-gradient(145deg,#142139,#0d1728)!important;border:1px solid #2d4263!important;border-radius:20px!important;box-shadow:0 18px 45px #0006!important;padding:18px!important}
+.input{background:#0b1425!important;border:1px solid #354c70!important;color:#f4f7ff!important;border-radius:11px!important;min-height:45px!important}.btn.primary{background:linear-gradient(120deg,#9bd0ff,#748fff)!important;color:#08152b!important;border:0!important;border-radius:11px!important}
+.player{background:linear-gradient(110deg,#172943,#101a2b)!important;border:1px solid #30486b!important;border-radius:13px!important;color:#edf4ff!important;padding:12px!important}.player .pill{color:#a8ceff!important;background:#152c49!important;border-radius:8px!important}
+.stat{background:#0b1425!important;border:1px solid #2a4062!important;border-radius:12px!important}.stat b{color:#dceaff!important}.stat.big{background:linear-gradient(145deg,#1a2d4c,#0d1728)!important;border-color:#385b86!important}.stat.big b{color:#a9ceff!important}
+.trend{background:#0b1425!important;border:1px solid #30486a!important;border-radius:15px!important}.bar{background:linear-gradient(180deg,#b4dcff,#6f8cff)!important;box-shadow:0 0 12px #7caaff35!important}
+.recent{background:#0b1425!important;border:1px solid #2a4062!important;border-radius:12px!important}.recent strong{color:#a9ceff!important}
+.tablewrap{border:1px solid #2d4263!important;border-radius:12px!important;overflow:auto}th{color:#a9c3e8!important}td{border-color:#243653!important}
+.boxplayer{background:#0b1425!important;border:1px solid #2a4062!important;border-radius:10px!important}.boxplayer b{color:#a9ceff!important}
+.notice{background:#14243d!important;border:1px solid #36577f!important;color:#c7dbfa!important;border-radius:11px!important}.notice.error{background:#3b202b!important;border-color:#713c4c!important;color:#ffc0c7!important}
+.empty{background:#0e192b!important;border:1px dashed #344c70!important;color:#a9b9d0!important;border-radius:14px!important}
+.footer{color:#73839d!important;letter-spacing:.15em!important}
+@media(max-width:800px){.wrap{width:calc(100% - 24px)!important;padding-top:14px!important}.hero{min-height:205px!important;padding:24px 20px!important}.hero h1{font-size:clamp(44px,11vw,62px)!important}.hero-chip{display:none!important}.grid{grid-template-columns:1fr!important}.card{padding:14px!important}.tabs{width:100%!important}.tab{flex:1;padding:11px 8px!important;font-size:9px!important}}
+
 </style></head><body><main class="wrap">
 <header class="top"><div class="brand">COURT<em>IQ</em></div><div class="livebadge"><i class="dot"></i><span id="connection">LIVE FEED CONNECTING</span></div></header>
 <section class="hero"><div><div class="eyebrow">SPORTS DATA · PLAYER INTELLIGENCE</div><h1>See the game.<br>Know the player.</h1><p>Live scoreboard, recent game performance and player trends in one visual workspace. Every number is tied to a provider feed and its reported freshness.</p></div><div class="hero-chip"><b id="liveCount">—</b><span>GAMES IN PROGRESS</span></div></section>
