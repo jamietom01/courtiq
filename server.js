@@ -451,7 +451,8 @@ http.createServer(async(req,res)=>{
           events.push({id:String(event.id),date:event.date||date,datetime:event.date||null,home_team:teamName(home),visitor_team:teamName(away),home_score:score(home),visitor_score:score(away),home_team_id:home.team?.id||null,visitor_team_id:away.team?.id||null,status:type.shortDetail||type.description||'Scheduled',status_state:type.state||null,state:type.state||null,period:status.period||null,time:status.displayClock||null,venue:competition.venue?.fullName||null,postponed:String(type.name||'').toLowerCase().includes('postponed'),league:'NFL',sport:'football',provider:'ESPN'});
         }
       }
-      return send(res,200,{data:events,meta:{provider:'ESPN',source:'ESPN public NFL scoreboard',fetched_at:new Date().toISOString(),cache_ttl_seconds:30,start_date:startDate,end_date:endDate,totalReturned:events.length,unofficial:true}});
+      const scoreCache=espnCache.get('https://site.web.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates='+startDate.replace(/-/g,''));
+      return send(res,200,{data:events,meta:{provider:'ESPN',source:'ESPN public NFL scoreboard',fetched_at:scoreCache?.fetchedAt||null,cache_ttl_seconds:30,start_date:startDate,end_date:endDate,totalReturned:events.length,unofficial:true}});
     }catch(error){return send(res,error.status||502,{error:'nfl_scoreboard_unavailable',message:error.message||'ESPN NFL scoreboard unavailable.'});}
   }
   if(url.pathname.startsWith('/api/espn/')&&url.pathname.endsWith('/summary')){
